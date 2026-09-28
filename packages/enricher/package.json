@@ -49,6 +49,20 @@
   },
   "jest": {
     "preset": "ts-jest",
+    "transform": {
+      "^.+\\.[tj]s$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "allowJs": true
+          },
+          "isolatedModules": true
+        }
+      ]
+    },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!@nanopub/nanopub-js/)"
+    ],
     "testTimeout": 60000,
     "testMatch": [
       "<rootDir>/src/**/*.test.ts"

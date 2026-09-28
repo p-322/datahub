@@ -257,6 +257,40 @@ export class NanopubClient {
       primaryStore.addQuad(quad);
     });
 
+    // When the nanopublication was made and who made it, which the
+    // Nanopublication Guidelines ask of every publication info
+    // (https://nanopub.net/guidelines/working_draft/). nanopub-js adds
+    // neither when it is handed a publication info of its own, as it is here.
+    // The signing service the Colonial Collections datahub used, Knowledge
+    // Pixels' nanopub-http, added both itself.
+    //
+    // The date is also what makes our own enrichments readable at all: the
+    // fetchers take it from Nanopub Query's admin graph, and Query records none
+    // for a nanopub that states none (measured 2026-09-28 on the bot's
+    // introduction, which has no timestamp).
+    primaryStore.addQuad(
+      DF.quad(
+        nanopubId,
+        DF.namedNode('http://purl.org/dc/terms/created'),
+        DF.literal(
+          new Date().toISOString(),
+          DF.namedNode('http://www.w3.org/2001/XMLSchema#dateTime')
+        ),
+        publicationGraph
+      )
+    );
+
+    // The creator is the contributor, the same agent the provenance attributes
+    // the assertion to. The bot only signs: npx:signedBy, added by nanopub-js.
+    primaryStore.addQuad(
+      DF.quad(
+        nanopubId,
+        DF.namedNode('http://purl.org/dc/terms/creator'),
+        userNode,
+        publicationGraph
+      )
+    );
+
     const nanopubIri = await this.save({store: primaryStore});
 
     const nanopub: Nanopub = {
