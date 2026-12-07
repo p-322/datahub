@@ -14,6 +14,23 @@ const file = z
     message: 'must be a path inside the content folder',
   });
 
+// One of the customer's own buttons in the header and the footer.
+const menuLink = z
+  .object({
+    // What the button says, in each language of the site.
+    label: z.object({en: text, nl: text}),
+    // Where it goes: a page from the customer's pages/ folder, by the name of
+    // its file ("roadmap"), or an address elsewhere. One of the two.
+    page: text.optional(),
+    url: address.optional(),
+    // With the main buttons, or under "more" (the header's submenu and the
+    // footer's second list).
+    position: z.enum(['main', 'more']),
+  })
+  .refine(link => (link.page === undefined) !== (link.url === undefined), {
+    message: 'a link goes to a page or to an address, one of the two',
+  });
+
 export const settingsSchema = z.object({
   // The name the site goes by, as shown in the header and the footer.
   siteName: text,
@@ -36,9 +53,17 @@ export const settingsSchema = z.object({
     toolUrl: address,
     toolName: text,
   }),
-  // Pages shown as links in the header. Each needs a file per language
-  // under pages/.
-  menu: z.array(z.enum(['about', 'faq', 'contact'])).default([]),
+  // The customer's own buttons in the header and the footer.
+  menu: z.array(menuLink).default([]),
+  // The customer's logo, shown in the header and the footer in place of the
+  // site's name set as text.
+  logo: file.optional(),
+  // The pages the customer has, by the name of their file. Not for the
+  // customer to write: `npm run content` fills it in from pages/.
+  pages: z.array(text).default([]),
+  // Whether the customer means to word every interface text itself. If so,
+  // `npm run content` names the texts it has not worded.
+  completeTexts: z.boolean().default(false),
   home: z
     .object({
       // The photograph behind the title of the home page.
@@ -112,6 +137,9 @@ export type Theme = z.infer<typeof themeSchema>;
 export function filesNamedIn(settings: Settings) {
   const files: {file: string; setting: string}[] = [];
 
+  if (settings.logo) {
+    files.push({file: settings.logo, setting: 'logo'});
+  }
   if (settings.home.heroImage) {
     files.push({file: settings.home.heroImage, setting: 'home.heroImage'});
   }

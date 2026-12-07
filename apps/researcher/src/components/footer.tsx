@@ -1,10 +1,15 @@
 import {Link} from '@/navigation';
 import {FundingDisclosure, Wordmark} from '@p-322/ui/branding';
-import {getTranslations} from 'next-intl/server';
+import {getLocale, getTranslations} from 'next-intl/server';
+import {settings} from '@p-322/content';
+import {menuLinks} from '@p-322/content/src/menu';
 import ToFilteredListButton from './to-filtered-list-button';
 
 export default async function Footer() {
   const t = await getTranslations('Navigation');
+  // The customer's own links, from its settings: the same ones the header
+  // shows.
+  const {main, more} = menuLinks(settings.menu, await getLocale());
 
   return (
     <footer className="w-full mt-20 text-ink-200">
@@ -28,7 +33,33 @@ export default async function Footer() {
               <ToFilteredListButton baseUrl="/communities">
                 {t('communities')}
               </ToFilteredListButton>
+              {main.map(link =>
+                link.external ? (
+                  <a key={link.href} href={link.href}>
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link key={link.href} href={link.href}>
+                    {link.label}
+                  </Link>
+                )
+              )}
             </nav>
+            {more.length > 0 && (
+              <nav className="flex flex-col gap-1 text-sm">
+                {more.map(link =>
+                  link.external ? (
+                    <a key={link.href} href={link.href}>
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link key={link.href} href={link.href}>
+                      {link.label}
+                    </Link>
+                  )
+                )}
+              </nav>
+            )}
           </div>
         </div>
       </div>

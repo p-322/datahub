@@ -7,6 +7,8 @@ import {getTranslations} from 'next-intl/server';
 import {SearchFieldHome} from './search-field';
 import {Link} from '@/navigation';
 import Image from 'next/image';
+import {settings} from '@p-322/content';
+import {LocalizedMarkdown} from '@p-322/ui';
 
 export default async function Home() {
   const t = await getTranslations('Home');
@@ -119,6 +121,11 @@ export default async function Home() {
             {t('howThisWorksTitle')}
           </h2>
           <p className="max-w-[46rem] text-ink-600">{t('howThisWorksText')}</p>
+          {/* The customer's own block: the page "home" in its content folder.
+              Nothing is shown when it has none. */}
+          {settings.pages.includes('home') && (
+            <LocalizedMarkdown name="home" contentPath="@p-322/content" />
+          )}
         </div>
       </div>
     </main>

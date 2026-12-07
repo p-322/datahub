@@ -9,7 +9,18 @@
     "toolUrl": "https://datahub.example.org/",
     "toolName": "Example Collections"
   },
-  "menu": ["about"],
+  "menu": [
+    {
+      "label": {
+        "en": "About",
+        "nl": "Over"
+      },
+      "page": "about",
+      "position": "more"
+    }
+  ],
+  "pages": ["about"],
+  "completeTexts": false,
   "home": {},
   "partners": [],
   "funding": {

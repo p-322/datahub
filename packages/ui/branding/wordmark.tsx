@@ -1,4 +1,6 @@
 import {settings} from '@p-322/content';
+import {images} from '@p-322/content/current/assets';
+import Image from 'next/image';
 import classNames from 'classnames';
 
 interface Props {
@@ -9,10 +11,29 @@ interface Props {
 }
 
 /**
- * The name of the site, set as a light, widely tracked uppercase wordmark.
- * The name comes from the customer's settings.
+ * The customer's logo when its settings name one. Otherwise the name of the
+ * site, set as a light, widely tracked uppercase wordmark.
  */
 export function Wordmark({tagline, size = 'md', className}: Props) {
+  if (settings.logo) {
+    return (
+      <Image
+        src={images[settings.logo]}
+        alt={settings.siteName}
+        sizes="33vw"
+        className={classNames(
+          'w-auto',
+          {
+            'h-5': size === 'sm',
+            'h-6 sm:h-9': size === 'md',
+            'h-12 sm:h-20': size === 'lg',
+          },
+          className
+        )}
+      />
+    );
+  }
+
   return (
     <span
       className={classNames(

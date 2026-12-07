@@ -2,6 +2,7 @@ import {getLocale} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import classNames from 'classnames';
 import dynamic from 'next/dynamic';
+import {settings} from '@p-322/content';
 
 interface Props {
   name: string;
@@ -33,6 +34,13 @@ export async function LocalizedMarkdown({
       'text-sm': textSize === 'small',
     }
   );
+  // A page of the customer's own exists only if its content folder has it.
+  // Asked here, and not left to the import below, which fails too late to
+  // answer "not found".
+  if (contentPath === '@p-322/content' && !settings.pages.includes(name)) {
+    notFound();
+  }
+
   let Markdown;
   try {
     if (contentPath === '@p-322/content') {

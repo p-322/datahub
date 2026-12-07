@@ -7,8 +7,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import {basename, join, resolve} from 'node:path';
-import {checkContentFolder, locales} from './check-folder';
-import {filesNamedIn, settingsSchema} from './settings-schema';
+import {assetsModule} from './assets-module';
+import {checkContentFolder} from './check-folder';
+import type {Texts} from './merge-texts';
+import {listPages, locales} from './pages';
+import {settingsSchema} from './settings-schema';
+import {compareTexts, describeTexts} from './texts-report';
 
 // `npm run content -- <folder>`: makes a customer's content folder the one
 // the datahub is built against.
@@ -29,59 +33,6 @@ const defaultTextsFolder = join(
   'messages'
 );
 
-// The images and the font, as a module the application imports. Written out
-// in full because Next.js reads an image's size, and a font's files, from
-// imports it can see when it compiles.
-function assetsModule(folder: string) {
-  const settings = settingsSchema.parse(
-    JSON.parse(readFileSync(join(folder, 'settings.json'), 'utf-8'))
-  );
-  const fontFiles = new Set(settings.font?.files ?? []);
-  const images = [
-    ...new Set(
-      filesNamedIn(settings)
-        .map(({file}) => file)
-        .filter(file => !fontFiles.has(file))
-    ),
-  ];
-
-  const lines = [
-    '// Written by `npm run content`. Do not edit: the next run replaces it.',
-    "import type {StaticImageData} from 'next/image';",
-  ];
-  if (settings.font) {
-    lines.push("import localFont from 'next/font/local';");
-  }
-  images.forEach((file, index) => {
-    lines.push(`import image${index} from './${file}';`);
-  });
-  lines.push('', 'export const images: Record<string, StaticImageData> = {');
-  images.forEach((file, index) => {
-    lines.push(`  ${JSON.stringify(file)}: image${index},`);
-  });
-  lines.push('};', '');
-
-  if (settings.font) {
-    lines.push('export const font = localFont({', '  src: [');
-    for (const file of settings.font.files) {
-      lines.push(
-        `    {path: ${JSON.stringify(`./${file}`)}, style: 'normal'},`
-      );
-    }
-    lines.push(
-      '  ],',
-      `  weight: ${JSON.stringify(settings.font.weight)},`,
-      "  display: 'swap',",
-      "  variable: '--font-sans',",
-      '});'
-    );
-  } else {
-    lines.push("export const font = {variable: ''};");
-  }
-
-  return lines.join('\n') + '\n';
-}
-
 function main() {
   const given = process.argv[2];
   if (!given) {
@@ -98,7 +49,7 @@ function main() {
     return 1;
   }
 
-  const problems = checkContentFolder({folder, defaultTextsFolder});
+  const problems = checkContentFolder({folder});
   if (problems.length > 0) {
     console.error(
       `The content folder at ${folder} cannot be used. ` +
@@ -126,18 +77,37 @@ function main() {
   for (const locale of locales) {
     mkdirSync(join(currentFolder, 'pages', locale), {recursive: true});
   }
-  writeFileSync(join(currentFolder, 'assets.ts'), assetsModule(folder));
-  // The settings as the application reads them: checked, and with every
-  // setting the customer left out filled in.
+  // The settings as the application reads them: checked, with every setting
+  // the customer left out filled in, and with the pages the customer has.
   const settings = settingsSchema.parse(
     JSON.parse(readFileSync(join(folder, 'settings.json'), 'utf-8'))
   );
+  settings.pages = listPages(folder);
   writeFileSync(
     join(currentFolder, 'settings.json'),
     JSON.stringify(settings, null, 2) + '\n'
   );
+  writeFileSync(join(currentFolder, 'assets.ts'), assetsModule(settings));
 
   console.log(`The datahub now builds "${settings.siteName}", from ${folder}.`);
+
+  // For whoever writes the customer's texts: what they wrote that is not
+  // shown, and what is shown that they did not write.
+  const readTexts = (file: string): Texts =>
+    JSON.parse(readFileSync(file, 'utf-8'));
+  for (const locale of locales) {
+    const lines = describeTexts(
+      locale,
+      compareTexts(
+        readTexts(join(defaultTextsFolder, locale, 'messages.json')),
+        readTexts(join(folder, 'texts', `${locale}.json`))
+      ),
+      {completeTexts: settings.completeTexts}
+    );
+    if (lines.length > 0) {
+      console.log('\n' + lines.join('\n'));
+    }
+  }
   return 0;
 }
 

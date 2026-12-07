@@ -1,7 +1,7 @@
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {ZodIssue} from 'zod';
-import {namesOfTexts, type Texts} from './merge-texts';
+import {locales, missingPageFiles} from './pages';
 import {
   filesNamedIn,
   settingsSchema,
@@ -13,7 +13,7 @@ import {
 // and says what is wrong with it, one sentence per problem. An empty list
 // means the build may go ahead.
 
-export const locales = ['en', 'nl'] as const;
+export {locales};
 
 // A change to this list or the next breaks customer folders that exist.
 export const requiredFiles = [
@@ -32,8 +32,6 @@ export const requiredSettings = [
 interface Options {
   // The customer's content folder.
   folder: string;
-  // The datahub's own interface texts: <locale>/messages.json per language.
-  defaultTextsFolder: string;
 }
 
 type Read = {found: false} | {found: true; value?: unknown; error?: string};
@@ -59,7 +57,7 @@ function describe(file: string, issue: ZodIssue) {
     : `${file}: "${name}" is not right: ${issue.message}.`;
 }
 
-export function checkContentFolder({folder, defaultTextsFolder}: Options) {
+export function checkContentFolder({folder}: Options) {
   const problems: string[] = [];
 
   for (const file of requiredFiles) {
@@ -96,16 +94,28 @@ export function checkContentFolder({folder, defaultTextsFolder}: Options) {
       }
     }
 
-    for (const page of settings.menu) {
-      for (const locale of locales) {
-        const file = `pages/${locale}/${page}.mdx`;
-        if (!existsSync(join(folder, file))) {
-          problems.push(
-            `${file} does not exist; the menu in settings.json names the page "${page}".`
-          );
-        }
+    // A page the menu names and no language has. One that some language has
+    // and another lacks is reported below, for every page.
+    for (const {page} of settings.menu) {
+      if (
+        page !== undefined &&
+        !locales.some(locale =>
+          existsSync(join(folder, 'pages', locale, `${page}.mdx`))
+        )
+      ) {
+        problems.push(
+          `The menu in settings.json names the page "${page}", and pages/ holds no such page.`
+        );
       }
     }
+  }
+
+  // A page shown in one language only would give the other language's
+  // readers an empty page.
+  for (const file of missingPageFiles(folder)) {
+    problems.push(
+      `${file} does not exist; a page has to exist in every language.`
+    );
   }
 
   const themeFile = readJson(join(folder, 'theme/theme.json'));
@@ -129,25 +139,10 @@ export function checkContentFolder({folder, defaultTextsFolder}: Options) {
   for (const locale of locales) {
     const file = `texts/${locale}.json`;
     const textsFile = readJson(join(folder, file));
-    if (!textsFile.found) {
-      continue;
-    }
-    if (textsFile.error) {
+    // A text the datahub does not have is not a problem: it is reported
+    // (texts-report.ts) and the build goes on.
+    if (textsFile.found && textsFile.error) {
       problems.push(`${file} cannot be read as JSON: ${textsFile.error}.`);
-      continue;
-    }
-
-    const defaults = JSON.parse(
-      readFileSync(join(defaultTextsFolder, locale, 'messages.json'), 'utf-8')
-    ) as Texts;
-    const known = new Set(namesOfTexts(defaults));
-
-    for (const name of namesOfTexts(textsFile.value as Texts)) {
-      if (!known.has(name)) {
-        problems.push(
-          `${file} rewords "${name}", a text the datahub does not have.`
-        );
-      }
     }
   }
 

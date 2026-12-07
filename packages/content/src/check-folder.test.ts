@@ -27,19 +27,6 @@ import {requiredColours, settingsSchema} from './settings-schema';
 
 const exampleFolder = join(__dirname, '..', 'example');
 
-// The datahub's own wording of every interface text. A customer's text files
-// may only reword texts that exist here.
-const defaultTextsFolder = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  'apps',
-  'researcher',
-  'src',
-  'messages'
-);
-
 const copies: string[] = [];
 
 function copyOfExample() {
@@ -59,8 +46,7 @@ function changeSettings(
   writeFileSync(file, JSON.stringify(settings, null, 2));
 }
 
-const check = (folder: string) =>
-  checkContentFolder({folder, defaultTextsFolder});
+const check = (folder: string) => checkContentFolder({folder});
 
 afterEach(() => {
   for (const folder of copies.splice(0)) {
@@ -192,28 +178,148 @@ describe('the colours every theme must give', () => {
 });
 
 describe('a file the settings point at', () => {
-  it('is named when a partner logo does not exist', () => {
+  const missing = 'branding/no-such-file.png';
+
+  // Every setting that names a file. A file that is not there is named,
+  // whichever setting points at it.
+  const settingsThatNameAFile: [
+    string,
+    (settings: Record<string, unknown>) => void,
+  ][] = [
+    [
+      'the photograph on the home page',
+      settings => {
+        settings.home = {heroImage: missing};
+      },
+    ],
+    [
+      'the logo',
+      settings => {
+        settings.logo = missing;
+      },
+    ],
+    [
+      'a partner logo',
+      settings => {
+        settings.partners = [
+          {name: 'A partner', url: 'https://example.org/', logo: missing},
+        ];
+      },
+    ],
+    [
+      "a funder's emblem",
+      settings => {
+        settings.funding = {
+          emblems: [{image: missing, alt: '', width: 100}],
+          paragraphs: [],
+        };
+      },
+    ],
+    [
+      'a font file',
+      settings => {
+        settings.font = {files: [missing], weight: '400'};
+      },
+    ],
+  ];
+
+  it.each(settingsThatNameAFile)(
+    'is named when %s does not exist',
+    (_what, change) => {
+      const folder = copyOfExample();
+      changeSettings(folder, change);
+
+      const problems = check(folder);
+
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(missing);
+    }
+  );
+});
+
+// The buttons in the header and the footer that are the customer's own. Each
+// points at a page from the customer's pages/ folder or at an address
+// elsewhere, and sits with the main buttons or under "more".
+describe('the menu', () => {
+  const label = {en: 'Roadmap', nl: 'Routekaart'};
+
+  it('takes a page of the customer and an address elsewhere', () => {
     const folder = copyOfExample();
     changeSettings(folder, settings => {
-      settings.partners = [
-        {
-          name: 'A partner',
-          url: 'https://example.org/',
-          logo: 'branding/no-such-logo.png',
-        },
+      settings.menu = [
+        {label, page: 'about', position: 'more'},
+        {label, url: 'https://example.org/', position: 'main'},
       ];
+    });
+
+    expect(check(folder)).toEqual([]);
+  });
+
+  it('names a page that the folder does not have', () => {
+    const folder = copyOfExample();
+    changeSettings(folder, settings => {
+      settings.menu = [{label, page: 'no-such-page', position: 'more'}];
     });
 
     const problems = check(folder);
 
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('branding/no-such-logo.png');
+    expect(problems[0]).toContain('no-such-page');
+    expect(problems[0]).toContain('menu');
   });
 
-  it('is named when a page in the menu has no file in one language', () => {
+  it.each([
+    [
+      'both a page and an address',
+      {page: 'about', url: 'https://example.org/'},
+    ],
+    ['neither a page nor an address', {}],
+  ])('names a link that has %s', (_what, target) => {
     const folder = copyOfExample();
     changeSettings(folder, settings => {
-      settings.menu = ['about'];
+      settings.menu = [{label, position: 'more', ...target}];
+    });
+
+    const problems = check(folder);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('menu');
+  });
+
+  it.each(['en', 'nl'])('names a link without a label in %s', locale => {
+    const folder = copyOfExample();
+    const incomplete: Record<string, string> = {...label};
+    delete incomplete[locale];
+    changeSettings(folder, settings => {
+      settings.menu = [{label: incomplete, page: 'about', position: 'more'}];
+    });
+
+    const problems = check(folder);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(`label.${locale}`);
+  });
+
+  it('names an address that is not an address', () => {
+    const folder = copyOfExample();
+    changeSettings(folder, settings => {
+      settings.menu = [{label, url: 'roadmap', position: 'more'}];
+    });
+
+    const problems = check(folder);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('menu.0.url');
+  });
+});
+
+describe('a page', () => {
+  // A page shown in one language only would give the other language's
+  // readers an empty page.
+  it('is named when it exists in one language only', () => {
+    const folder = copyOfExample();
+    changeSettings(folder, settings => {
+      settings.menu = [];
     });
     rmSync(join(folder, 'pages/nl/about.mdx'));
 
@@ -225,18 +331,17 @@ describe('a file the settings point at', () => {
 });
 
 describe('a text file', () => {
-  it('is named, with the text, when it rewords a text the datahub does not have', () => {
+  // A customer may word a text for something the datahub does not have, or
+  // does not have yet. That is reported (texts-report.ts), and it does not
+  // stop the build.
+  it('may hold a text the datahub does not have', () => {
     const folder = copyOfExample();
     writeFileSync(
       join(folder, 'texts/en.json'),
       JSON.stringify({NoSuchSection: {noSuchText: 'Hello'}})
     );
 
-    const problems = check(folder);
-
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('texts/en.json');
-    expect(problems[0]).toContain('NoSuchSection.noSuchText');
+    expect(check(folder)).toEqual([]);
   });
 
   it('is named when it cannot be read as JSON', () => {
