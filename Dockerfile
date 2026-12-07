@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Sawubona datahub image  →  ghcr.io/p-322/datahub
+# The datahub image for one customer.
 #
 # Builds ONE app from this npm-workspaces/turbo monorepo (default: researcher)
 # and ships Next.js standalone output: server.js + only the traced node_modules,
@@ -11,7 +11,12 @@
 # in EXCEPT NEXT_PUBLIC_* values, which Next.js inlines into the browser bundle
 # at build time and therefore must be passed as build args.
 #
+# The image is built for one customer, from that customer's content folder.
+# CONTENT says where it is, as a path inside the build context; without it
+# the build stops.
+#
 #   docker build -t datahub \
+#     --build-arg CONTENT=packages/content/example \
 #     --build-arg NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_... .
 #   docker run --rm -p 3000:3000 --env-file datahub.env datahub
 #   bash scripts/verify-image.sh datahub      # what CI runs before pushing
@@ -31,6 +36,13 @@ RUN --mount=type=cache,target=/root/.npm \
 # ── 2. Build ─────────────────────────────────────────────────────────────────
 FROM deps AS builder
 ARG APP
+# The customer's content folder, inside the build context. `npm run content`
+# checks it and stops the build, naming every problem, when something is
+# wrong with it.
+ARG CONTENT=""
+RUN test -n "${CONTENT}" \
+ || { echo "Which content folder? Pass --build-arg CONTENT=<folder inside the build context>." >&2; exit 1; }
+RUN npm run content -- "${CONTENT}"
 # Public, build-time values (inlined into the client bundle by Next.js).
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=""
 ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
@@ -55,7 +67,7 @@ ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY} \
 #
 # SEARCH_ENDPOINT_URL stays the first line: scripts/verify.sh finds this block
 # by matching `^ENV SEARCH_ENDPOINT_URL=` and replays it into its own build.
-ENV SEARCH_ENDPOINT_URL=http://build-placeholder.invalid/sawubona \
+ENV SEARCH_ENDPOINT_URL=http://build-placeholder.invalid/datahub \
     COMMUNITY_ENRICHMENT_LICENSE=https://creativecommons.org/licenses/by/4.0/ \
     NANOPUB_SPARQL_ENDPOINT_URL=http://build-placeholder.invalid/sparql \
     NANOPUB_WRITE_ENDPOINT_URL=http://build-placeholder.invalid/ \

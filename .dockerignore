@@ -9,7 +9,7 @@
 .git
 .github
 docs
-# Root-level docs only; packages/content/**/*.mdx is app content and stays.
+# Root-level docs only; the pages in a content folder (*.mdx) stay.
 /README.md
 /LICENSE
 
