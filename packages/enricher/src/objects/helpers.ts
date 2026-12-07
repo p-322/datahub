@@ -2,7 +2,7 @@ import {ontologyUrl} from '../definitions';
 import {legacyOntologyUrl} from '../legacy';
 import {HeritageObjectEnrichmentType} from './definitions';
 
-// E.g. from 'material' to 'https://sawubona-commons.eu/ns/nanopub#material'
+// E.g. from 'material' to 'https://example.org/ns/nanopub#material'
 export function fromTypeToProperty(type: HeritageObjectEnrichmentType) {
   const entries = Object.entries(HeritageObjectEnrichmentType);
   for (const entry of entries) {
@@ -14,7 +14,7 @@ export function fromTypeToProperty(type: HeritageObjectEnrichmentType) {
   throw new TypeError(`Unknown type: "${type}"`);
 }
 
-// E.g. from 'https://sawubona-commons.eu/ns/nanopub#material' to 'material'.
+// E.g. from 'https://example.org/ns/nanopub#material' to 'material'.
 // Also reads the same property in the vocabulary of the Colonial Collections
 // datahub, whose enrichments are shown alongside ours; see ../legacy.ts.
 export function fromPropertyToType(property: string | undefined) {
@@ -33,7 +33,7 @@ export function fromPropertyToType(property: string | undefined) {
   throw new TypeError(`Unknown property: "${property}"`);
 }
 
-// E.g. from 'material' to 'https://sawubona-commons.eu/ns/nanopub#Material'
+// E.g. from 'material' to 'https://example.org/ns/nanopub#Material'
 export function fromTypeToClass(type: HeritageObjectEnrichmentType) {
   const entries = Object.entries(HeritageObjectEnrichmentType);
   for (const [key, value] of entries) {

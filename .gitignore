@@ -45,3 +45,6 @@ build-scripts/
 
 # Local verify log (scripts/verify.sh).
 tmp/
+
+# The content folder in use (npm run content -- <folder>).
+packages/content/current/

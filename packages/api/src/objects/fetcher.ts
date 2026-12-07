@@ -1,4 +1,4 @@
-// Sawubona: heritage objects come from the sawubona-objects index (one
+// Heritage objects come from the objects index (one
 // document per object, _id = IRI), not from SPARQL. The same document also
 // carries the owning organization and the provenance events, so the
 // organizations and provenance-events fetchers reuse this class.

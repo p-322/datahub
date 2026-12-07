@@ -9,7 +9,7 @@ import {z} from 'zod';
 // Re-export definitions for ease of use in consuming apps
 export * from './definitions';
 
-// Sawubona: everything comes from the Elasticsearch alias (search, get, mget);
+// Everything comes from the Elasticsearch alias (search, get, mget);
 // there is no SPARQL endpoint any more.
 const constructorOptionsSchema = z.object({
   elasticSearchEndpointUrl: z.string(),

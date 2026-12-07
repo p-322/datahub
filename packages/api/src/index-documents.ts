@@ -1,5 +1,5 @@
-// Sawubona: the documents in the Elasticsearch indices `sawubona-objects` and
-// `sawubona-persons`, and the mapping from those documents to the application
+// The documents in the Elasticsearch indices for objects and for
+// persons, and the mapping from those documents to the application
 // types in ./definitions.ts. The contract is docs/elasticsearch-mapping.md;
 // this file is its executable form. Tabulous writes documents in this shape.
 //
@@ -149,7 +149,7 @@ function stripNulls(value: unknown): unknown {
   return value;
 }
 
-// A document in sawubona-objects. Only the payload parts are modelled; the
+// A document in the objects index. Only the payload parts are modelled; the
 // indexed parts (facets, search, sort) are the searcher's business.
 export const objectDocumentSchema = z.preprocess(
   stripNulls,
@@ -165,7 +165,7 @@ export const objectDocumentSchema = z.preprocess(
 );
 export type ObjectDocument = z.infer<typeof objectDocumentSchema>;
 
-// A document in sawubona-persons.
+// A document in the persons index.
 export const personDocumentSchema = z.preprocess(
   stripNulls,
   z

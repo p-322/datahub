@@ -15,6 +15,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # The datahub is built against one customer's content folder; here, the
+      # example it ships.
+      - run: npm run content -- packages/content/example
       - run: npm run lint
       # Before the tests, because it is the cheapest check here and it guards
       # a failure neither the tests nor `next build` can see: a dynamic page

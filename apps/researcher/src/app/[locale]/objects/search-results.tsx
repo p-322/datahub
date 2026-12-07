@@ -108,7 +108,7 @@ const facets: ReadonlyArray<Facet> = [
   {name: 'datePrecision', Component: MultiSelectFacet},
   {name: 'dateOpenness', Component: MultiSelectFacet},
   {name: 'types', Component: TreeFacet},
-  // Subjects: thousands of distinct terms in the Sawubona data, where the
+  // Subjects: thousands of distinct terms in the data, where the
   // Triply index had a handful — which is exactly what a tree is for.
   {name: 'subjects', Component: TreeFacet},
   {name: 'materials', Component: TreeFacet},

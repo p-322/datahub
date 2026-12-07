@@ -4,7 +4,9 @@ import {madeElsewhere} from './made-elsewhere';
 // The tool IRI all 46 enrichments from the Colonial Collections datahub carry
 // as npx:wasCreatedWith, as found on the production network.
 const theirs = 'https://app.colonialcollections.nl/';
-const ours = 'https://datahub.sawubona-commons.eu/';
+// The tool address of the example content folder, which the tests run
+// against.
+const ours = 'https://datahub.example.org/';
 
 describe('madeElsewhere', () => {
   it('does not mark our own enrichments', () => {

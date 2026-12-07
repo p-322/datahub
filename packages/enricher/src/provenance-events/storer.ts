@@ -2,6 +2,7 @@ import {nanopubId, NanopubClient} from '../client';
 import {
   ontologyUrl,
   softwareToolIri,
+  softwareToolName,
   type BasicEnrichment,
 } from '../definitions';
 import {getDateAsXsd, DateType} from './helpers';
@@ -61,7 +62,7 @@ export class ProvenanceEventEnrichmentStorer {
       DF.quad(
         softwareToolId,
         DF.namedNode('http://www.w3.org/2000/01/rdf-schema#label'),
-        DF.literal('Sawubona Commons')
+        DF.literal(softwareToolName)
       )
     );
 

@@ -1,5 +1,5 @@
-// Sawubona: the owning organization is embedded in the object's document in
-// the sawubona-objects index (docs/elasticsearch-mapping.md), so it is looked
+// The owning organization is embedded in the object's document in
+// the objects index (docs/elasticsearch-mapping.md), so it is looked
 // up by heritage object id, not by organization id.
 import {HeritageObjectFetcher} from '../objects/fetcher';
 import {localeSchema} from '../definitions';

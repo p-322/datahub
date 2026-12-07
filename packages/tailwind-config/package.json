@@ -7,6 +7,7 @@
   },
   "type": "module",
   "dependencies": {
+    "@p-322/content": "*",
     "@tailwindcss/aspect-ratio": "0.4.2",
     "@tailwindcss/forms": "0.5.7",
     "@tailwindcss/typography": "0.5.12",

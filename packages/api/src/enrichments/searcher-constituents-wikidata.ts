@@ -9,6 +9,8 @@ import {z} from 'zod';
 
 const constructorOptionsSchema = z.object({
   endpointUrl: z.string(),
+  // How the site names itself to Wikidata, which asks every client to.
+  userAgent: z.string().min(1),
 });
 
 export type WikidataConstituentSearcherConstructorOptions = z.infer<
@@ -26,7 +28,7 @@ export class WikidataConstituentSearcher {
 
     // Wikidata requires specific headers - https://meta.wikimedia.org/wiki/User-Agent_policy
     const headers = new Headers();
-    headers.set('User-Agent', 'Sawubona Commons Datahub');
+    headers.set('User-Agent', opts.userAgent);
 
     this.fetcher = new SparqlEndpointFetcher({
       defaultHeaders: headers,

@@ -2,16 +2,20 @@ import type {Config} from 'tailwindcss';
 import formsPlugin from '@tailwindcss/forms';
 import typographyPlugin from '@tailwindcss/typography';
 import aspectRatioPlugin from '@tailwindcss/aspect-ratio';
-import {
-  colors,
-  fontFamily,
-  boxShadow,
-  backgroundImage,
-  ink,
-  accent,
-} from './sawubona';
+// The colours, font names and shadows of the customer the datahub is built
+// for: theme/theme.json in the content folder in use (npm run content).
+//
+// The names are semantic, not a customer's, so that every page works with
+// any customer's theme:
+//
+//   ink     neutrals: page background, text, headings, dark bars
+//   accent  the customer's own colour: primary actions, links, rules,
+//           selected facets
+import theme from '@p-322/content/current/theme/theme.json';
 
-export {colors, fontFamily, boxShadow, backgroundImage} from './sawubona';
+export const {colors, fontFamily, boxShadow, backgroundImage} = theme;
+
+const {ink, accent} = colors;
 
 export default {
   content: [

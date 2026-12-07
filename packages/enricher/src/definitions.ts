@@ -1,15 +1,22 @@
+import {settings} from '@p-322/content';
 import {z} from 'zod';
 
-// The vocabulary Sawubona Commons publishes its nanopublications in. Every
-// class and property a nanopub of ours carries is named under this namespace,
-// and `?np a sc:Nanopub` is what tells our enrichments apart from every other
+// Who publishes, and in which vocabulary, differs per customer of the
+// datahub. The four values below come from `nanopub` in the customer's
+// settings. They are fixed when the application is built, not read from the
+// environment it runs in: a wrong value would sign under the wrong identity,
+// and a nanopublication cannot be edited afterwards.
+
+// The vocabulary the site publishes its nanopublications in. Every class and
+// property a nanopub of ours carries is named under this namespace, and
+// `?np a sc:Nanopub` is what tells our enrichments apart from every other
 // nanopub on the network — so the writers in */storer.ts and the readers in
 // */fetcher.ts take it from here and nowhere else.
 //
 // Should a class ever have to change meaning, the vocabulary moves as a whole
 // to a dated namespace — `/ns/nanopub/<year>#` — rather than growing a suffix
 // per class.
-export const ontologyUrl = 'https://sawubona-commons.eu/ns/nanopub#';
+export const ontologyUrl = settings.nanopub.vocabularyUrl;
 
 // The agent every nanopublication of ours is signed by, and the label the
 // network shows it under.
@@ -21,18 +28,15 @@ export const ontologyUrl = 'https://sawubona-commons.eu/ns/nanopub#';
 // statement is recorded in the provenance graph as `prov:wasAttributedTo`,
 // which is what the fetchers read for the name shown on an object page.
 //
-// Hard-coded rather than configured, next to the vocabulary it publishes
-// under, because a misconfigured value here would sign under the wrong
-// identity and a nanopublication cannot be edited afterwards.
-export const nanopubAgentIri =
-  'https://datahub.sawubona-commons.eu/nanopub-agent';
-export const nanopubAgentName = 'Sawubona Commons Bot';
+export const nanopubAgentIri = settings.nanopub.agentUrl;
+export const nanopubAgentName = settings.nanopub.agentName;
 
 // The application every nanopublication of ours says it was made with, as
 // `npx:wasCreatedWith` in its pubinfo. The storers write it; the object page
 // reads it back to tell our enrichments from ones made with another tool.
 // One constant for both, so the two cannot drift apart.
-export const softwareToolIri = 'https://datahub.sawubona-commons.eu/';
+export const softwareToolIri = settings.nanopub.toolUrl;
+export const softwareToolName = settings.nanopub.toolName;
 
 export const creatorSchema = z.object({
   id: z.string().url(),

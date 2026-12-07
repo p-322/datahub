@@ -1,14 +1,31 @@
-# Sawubona
+# Datahub
 
-The Sawubona Commons datahub: the researcher application, its workspace
-packages, and the container image the Hetzner deployment runs. Search and the
-object pages read an Elasticsearch index on Voyager, written from a Tabulous
-delivery; community enrichments are Nanopublications.
+A datahub for collection data: the researcher application, its workspace
+packages, and the container image a deployment runs. Search and the object
+pages read an Elasticsearch index, written from a Tabulous delivery; community
+enrichments are Nanopublications.
 
 A fork of the Colonial Collections datahub
 ([colonial-heritage](https://github.com/colonial-heritage)), with no upstream
-remote — the two have diverged. The infrastructure lives in the separate
-`devops` repository; `docs/` covers the index and the data we receive.
+remote — the two have diverged.
+
+## One codebase, one content folder per customer
+
+Nothing in this repository belongs to one customer. A customer's name and
+addresses, colours and font, logos, texts and pages live in that customer's
+own content folder, in a repository of its own. The datahub is built against
+one such folder at a time:
+
+    npm run content -- <folder>
+
+The command checks the folder and stops, naming every problem, when something
+is wrong with it. A folder that passes is copied to `packages/content/current`,
+which is not in the repository and is where the application reads from. Run it
+once after cloning, and again after the content changed.
+
+`packages/content/example` is the example folder; its README says what a
+content folder holds. The tests always run against the example, whichever
+folder is in use.
 
 ## Development
 
@@ -27,11 +44,15 @@ The following commands will run for all the workspaces. If you want to run a com
 
     npm install
 
+#### Choose a content folder
+
+    npm run content -- packages/content/example
+
 #### Before pushing
 
     npm run verify
 
-Runs everything CI runs, in CI's order — lint, the RSC boundary check, tests,
+Runs everything CI runs, in CI's order — a content folder in use, lint, the RSC boundary check, tests,
 compile, the enrichment scripts, and the production build — stopping at the
 first failure and writing the whole output to `tmp/verify.log`. Two pushes on
 2026-09-23 went red for things already true on disk; both would have been

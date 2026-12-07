@@ -24,16 +24,18 @@ export default async function Home() {
 
   return (
     <main className="w-full flex flex-col grow text-ink-700">
-      {/* Hero: the Sawubona photograph under a dark shade, wordmark centred. */}
+      {/* Hero: the customer's photograph under a dark shade, title centred. */}
       <div className="relative w-full min-h-[58vh] max-h-[42rem] flex items-center justify-center overflow-hidden bg-ink-800">
-        <Image
-          src={heroImage}
-          alt=""
-          priority
-          fill
-          sizes="100vw"
-          className="object-cover object-[center_22%]"
-        />
+        {heroImage && (
+          <Image
+            src={heroImage}
+            alt=""
+            priority
+            fill
+            sizes="100vw"
+            className="object-cover object-[center_22%]"
+          />
+        )}
         <div className="absolute inset-0 bg-hero-shade" aria-hidden="true" />
         <div className="relative w-full max-w-3xl px-4 text-center flex flex-col items-center gap-4 pb-24 pt-10">
           <h1
@@ -48,7 +50,7 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* Frosted card overlapping the hero, as on sawubona-commons.eu. */}
+      {/* Frosted card overlapping the hero. */}
       <div className="w-full px-3 sm:px-5 -mt-20 relative z-10">
         <div className="frost-card page-column py-10 sm:py-12 flex flex-col items-center gap-8 text-center">
           {/* Search panel: tinted band so the field is the first thing read. */}

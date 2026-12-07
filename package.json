@@ -1,5 +1,5 @@
 {
-  "name": "sawubona",
+  "name": "datahub",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -27,7 +27,8 @@
     "db:migrate": "turbo run db:migrate",
     "image:verify": "bash scripts/verify-image.sh",
     "build:scripts": "tsc -p tsconfig.scripts.json",
-    "check:rsc": "node scripts/check-rsc-boundary.js"
+    "check:rsc": "node scripts/check-rsc-boundary.js",
+    "content": "tsc -p packages/content/tsconfig.build.json && node packages/content/build/use-folder.js"
   },
   "devDependencies": {
     "@p-322/eslint-config": "*",

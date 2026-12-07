@@ -7,9 +7,8 @@ interface Props {
 /**
  * The full-page loading screen.
  *
- * A plain circular spinner. What it replaced was the Colonial Collections
- * logo — the six-petal mark — which this fork inherited and which is not
- * Sawubona's to display, least of all as the first thing a visitor sees.
+ * A plain circular spinner, and not any one customer's logo: this is the
+ * first thing a visitor sees, on every customer's site.
  */
 export function Loading({variant}: Props) {
   const loadingClassName = classNames(

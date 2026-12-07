@@ -1,0 +1,12 @@
+{
+  // Compiles the `npm run content` step to plain JavaScript that `node` runs.
+  // The tests and index.ts stay out: index.ts reads the folder this step
+  // has yet to put in place.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmitOnError": true,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["src/use-folder.ts"]
+}

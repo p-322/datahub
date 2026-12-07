@@ -6,7 +6,7 @@
 // which is browser-safe.
 import {describeEdtf, type EdtfDate} from '@p-322/api/src/edtf';
 
-// Sawubona: putting an EDTF date into words.
+// Putting an EDTF date into words.
 //
 // The museum's dating is a statement with a shape: "before 1887", "the
 // twelfth century", "circa 1973", "probably 1900". Formatting only the

@@ -50,7 +50,7 @@ describe('search', () => {
   it('posts to the alias and builds cards from _source', async () => {
     const fetchMock = mockSearchResponse(response);
     const searcher = new HeritageObjectSearcher({
-      endpointUrl: 'http://voyager:9200/sawubona',
+      endpointUrl: 'http://voyager:9200/datahub',
     });
 
     const result = await searcher.search({
@@ -63,7 +63,7 @@ describe('search', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('http://voyager:9200/sawubona/_search');
+    expect(url).toBe('http://voyager:9200/datahub/_search');
     const body = JSON.parse(init!.body as string);
 
     expect(body.query.bool.must).toStrictEqual([
@@ -144,7 +144,7 @@ describe('search', () => {
   it('sorts by year by default and matches all without a query', async () => {
     const fetchMock = mockSearchResponse(response);
     const searcher = new HeritageObjectSearcher({
-      endpointUrl: 'http://voyager:9200/sawubona/',
+      endpointUrl: 'http://voyager:9200/datahub/',
     });
 
     await searcher.search({locale: 'en'});

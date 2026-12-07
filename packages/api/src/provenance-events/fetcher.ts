@@ -1,5 +1,5 @@
-// Sawubona: provenance events are embedded in the object's document in the
-// sawubona-objects index (docs/elasticsearch-mapping.md).
+// Provenance events are embedded in the object's document in the
+// objects index (docs/elasticsearch-mapping.md).
 import {HeritageObjectFetcher} from '../objects/fetcher';
 import {localeSchema} from '../definitions';
 import {toProvenanceEvents} from '../index-documents';

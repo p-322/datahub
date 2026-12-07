@@ -6,6 +6,7 @@ let constituentSearcher: WikidataConstituentSearcher;
 beforeEach(() => {
   constituentSearcher = new WikidataConstituentSearcher({
     endpointUrl: 'https://query.wikidata.org/sparql',
+    userAgent: 'Datahub integration test',
   });
 });
 

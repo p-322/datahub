@@ -1,4 +1,4 @@
-// Sawubona: faceted search over the sawubona-objects index. One request
+// Faceted search over the objects index. One request
 // returns facets and complete result cards; there is no second lookup.
 // Field names follow docs/elasticsearch-mapping.md.
 import {
@@ -76,7 +76,7 @@ const yearCreatedStartField = 'facets.yearCreatedStart';
 // truncated list does not degrade — it makes a term unreachable, and the
 // facet looks exactly as it would if the term did not exist.
 //
-// Cardinality of every facet field in sawubona-objects-v4, 1,039,214
+// Cardinality of every facet field in version 4 of the objects index, 1,039,214
 // documents, measured 2026-09-24:
 //
 //   creators 11,032   locationsCreatedPath 6,616   placesDepicted 2,948

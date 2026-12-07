@@ -1,4 +1,4 @@
-// Sawubona: Postgres on Discovery One (was mysql2 / PlanetScale).
+// Postgres on Discovery One (was mysql2 / PlanetScale).
 // postgres-js parses DATABASE_URL at construction but does not connect until
 // the first query, so importing this module without a reachable database is
 // harmless (the image build and `verify-image.sh` rely on that).

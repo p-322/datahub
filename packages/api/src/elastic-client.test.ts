@@ -24,7 +24,7 @@ function hits(sources: {_id: string; [k: string]: unknown}[]) {
 
 describe('ElasticClient', () => {
   const client = new ElasticClient({
-    endpointUrl: 'http://voyager:9200/sawubona',
+    endpointUrl: 'http://voyager:9200/datahub',
   });
 
   it('searches the alias', async () => {
@@ -33,7 +33,7 @@ describe('ElasticClient', () => {
     await client.search({query: {match_all: {}}});
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'http://voyager:9200/sawubona/_search'
+      'http://voyager:9200/datahub/_search'
     );
   });
 
@@ -43,7 +43,7 @@ describe('ElasticClient', () => {
     const source = await client.get('https://example.org/o/1');
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('http://voyager:9200/sawubona/_search');
+    expect(url).toBe('http://voyager:9200/datahub/_search');
     expect(JSON.parse(init!.body as string)).toStrictEqual({
       query: {ids: {values: ['https://example.org/o/1']}},
       size: 1,
@@ -83,13 +83,13 @@ describe('ElasticClient', () => {
   it('trims a trailing slash from the endpoint', async () => {
     const fetchMock = mockResponse({hits: {hits: []}});
     const trailing = new ElasticClient({
-      endpointUrl: 'http://voyager:9200/sawubona/',
+      endpointUrl: 'http://voyager:9200/datahub/',
     });
 
     await trailing.search({});
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'http://voyager:9200/sawubona/_search'
+      'http://voyager:9200/datahub/_search'
     );
   });
 });

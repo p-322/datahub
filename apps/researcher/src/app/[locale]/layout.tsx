@@ -7,23 +7,10 @@ import {getTranslations} from 'next-intl/server';
 import Navigation from '@/components/navigation';
 import AuthHealthCheck from '@/lib/auth-health-check';
 import Footer from '@/components/footer';
-import localFont from 'next/font/local';
-
-// Self-hosted Montserrat (variable weight, SIL OFL – see src/fonts/LICENSE-Montserrat).
-// Avenir Next is the first choice on the Sawubona site; Montserrat is its
-// cross-platform stand-in, exposed as --font-sans for the Tailwind preset.
-const montserrat = localFont({
-  src: [
-    {path: '../../fonts/montserrat-latin-wght-normal.woff2', style: 'normal'},
-    {
-      path: '../../fonts/montserrat-latin-ext-wght-normal.woff2',
-      style: 'normal',
-    },
-  ],
-  weight: '100 900',
-  display: 'swap',
-  variable: '--font-sans',
-});
+import {loadMessages} from '@/messages/load';
+// The customer's own typeface, when its settings name one. It is exposed as
+// --font-sans, which the theme's font names can then start with.
+import {font} from '@p-322/content/current/assets';
 
 interface Props {
   children: ReactNode;
@@ -47,7 +34,7 @@ export default async function RootLayout({children, params: {locale}}: Props) {
 
   let messages;
   try {
-    messages = (await import(`../../messages/${locale}/messages.json`)).default;
+    messages = await loadMessages(locale);
   } catch (err) {
     notFound();
   }
@@ -57,7 +44,7 @@ export default async function RootLayout({children, params: {locale}}: Props) {
   return (
     <ClerkProvider localization={clerkLocale}>
       <link rel="icon" href="/favicon.ico" sizes="any" />
-      <html lang={locale} className={`scroll-smooth ${montserrat.variable}`}>
+      <html lang={locale} className={`scroll-smooth ${font.variable}`}>
         <body style={{overscrollBehaviorX: 'auto'}}>
           <div className="min-h-screen flex flex-col">
             <AuthHealthCheck />

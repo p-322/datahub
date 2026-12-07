@@ -1,6 +1,6 @@
 {
   "Meta": {
-    "title": "Sawubona Commons Datahub"
+    "title": "Datahub"
   },
   "FormatDate": {
     "beforeCommonEraFormat": "{date, date, ::yyyy} v.Chr.",
@@ -26,8 +26,8 @@
     "winter": "winter {year}"
   },
   "Home": {
-    "title": "Sawubona Commons",
-    "description": "Sawubona Commons stelt erfgoedinstellingen en gemeenschappen in staat om collectiedata over objecten die tijdens eeuwen van koloniale overheersing zijn verworven en verhandeld te publiceren, te verbinden en te verrijken. Draag lokale kennis, perspectieven en onderzoek bij over de gebeurtenissen die tot de verwerving en overdracht van objecten hebben geleid, gekoppeld aan bestaande records en traceerbaar via transparante herkomst. <link>Bekijk hoe dit werkt.</link>",
+    "title": "Datahub",
+    "description": "Deze datahub brengt collectiedata van erfgoedinstellingen bij elkaar en laat gemeenschappen er hun eigen kennis en onderzoek aan toevoegen. <link>Bekijk hoe dit werkt.</link>",
     "searchLabel": "Zoek in de collecties",
     "searchPlaceholder": "Tip: begin met een plaats, een volk of een objecttype",
     "narrativeExplainTitle": "Voeg je interpretaties toe aan vondsten en opgravingen",
@@ -87,9 +87,9 @@
     "contact": "Contact",
     "communities": "Communities",
     "subMenuButton": "Over",
-    "consortium": "Sawubona Commons",
+    "consortium": "Datahub",
     "signIn": "Inloggen",
-    "footerText": "Sawubona Commons is een neutrale samenwerkingsomgeving waarin Europese instellingen en gemeenschappen van herkomst hun collecties verbinden, kennis delen en een gedeeld begrip ontwikkelen vanuit vele perspectieven.",
+    "footerText": "Een datahub voor collectiedata van erfgoedinstellingen en de gemeenschappen die eraan bijdragen.",
     "datahub": "Datahub"
   },
   "LanguageSelector": {
@@ -208,7 +208,7 @@
     "title": "Local Contexts Notices",
     "description": "De Local Contexts Collections Care (CC) Notices zijn zichtbare identificatiekenmerken die speciaal ontwikkeld zijn voor instellingen en depots om goede culturele zorg en beheer van collecties te ondersteunen, geleid en gestuurd door inheemse protocollen en autoriteit. <link> Meer informatie over de Local Contexts Collections Care Notices</link>.",
     "listLabel": "Notices bij dit object",
-    "defaultProvider": "Sawubona Commons",
+    "defaultProvider": "Deze datahub",
     "defaultLabel": "Dit is een standaard Notice die aan elk object wordt toegevoegd om aan te geven dat er sprake is van een onvolledige, onjuiste en/of ontbrekende toeschrijving.",
     "addLocalContextsNoticeButton": "Voeg uw Local Contexts Notice toe",
     "needAccountToAddLocalContextsNotice": "Om Local Contexts Notices aan dit object toe te voegen, heeft u een account nodig.",

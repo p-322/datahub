@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 
 /**
  * Reading the community enrichments published by the Colonial Collections
- * datahub, so they appear on the same objects in Sawubona.
+ * datahub, so they appear on the same objects here.
  *
  * Read only. Nothing here is ever written: the storers publish under
  * `ontologyUrl` and our own agent, and nothing else.

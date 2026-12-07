@@ -1,6 +1,6 @@
-// Sawubona: thin Elasticsearch HTTP client. Plain fetch, no client library.
+// Thin Elasticsearch HTTP client. Plain fetch, no client library.
 //
-// `endpointUrl` is the alias base URL, e.g. http://100.117.15.56:9200/sawubona
+// `endpointUrl` is the alias base URL, e.g. http://<host>:9200/<alias>
 // (the datahub's SEARCH_ENDPOINT_URL). Everything goes through `<base>/_search`.
 //
 // Reads by id use an `ids` query rather than `_doc/<id>` or `_mget`: those are

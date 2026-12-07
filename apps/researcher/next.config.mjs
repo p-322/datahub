@@ -4,24 +4,44 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import MDXPlugin from '@next/mdx';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import fs from 'node:fs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+// The datahub is built for one customer at a time, from that customer's
+// content folder. Stop here, with what to do, rather than at the first import
+// that cannot be found.
+if (
+  !fs.existsSync(
+    path.join(here, '../../packages/content/current/settings.json')
+  )
+) {
+  throw new Error(
+    'No content folder is in use. Run: npm run content -- <folder>\n' +
+      'The example that ships with the datahub is packages/content/example.'
+  );
+}
 
 const withNextIntl = createNextIntlPlugin('./src/i18n.ts');
 const withMDX = MDXPlugin();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ['@p-322/ui'],
+  // @p-322/content: the content folder in use holds a TypeScript module
+  // (current/assets.ts) and the customer's pages.
+  transpilePackages: ['@p-322/ui', '@p-322/content'],
   // Self-contained server bundle for the container image (see /Dockerfile):
   // .next/standalone holds server.js plus only the node_modules actually
   // imported. outputFileTracingRoot points at the monorepo root so workspace
   // packages are traced too.
   output: 'standalone',
+  // Where the build is written. A second build beside a running `next dev`
+  // (which owns .next) sets NEXT_DIST_DIR so the two do not write over each
+  // other.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   experimental: {
     mdxRs: true,
-    outputFileTracingRoot: path.join(
-      path.dirname(fileURLToPath(import.meta.url)),
-      '../../'
-    ),
+    outputFileTracingRoot: path.join(here, '../../'),
   },
   // https://vercel.com/docs/image-optimization
   images: {

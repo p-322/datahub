@@ -1,4 +1,4 @@
-// Sawubona: constituent autocomplete over the sawubona-persons index
+// Constituent autocomplete over the persons index
 // (docs/elasticsearch-mapping.md §4). Queried through the alias; the `kind`
 // filter keeps object documents out.
 import {searchOptionsSchema, SearchOptions, SearchResult} from './definitions';

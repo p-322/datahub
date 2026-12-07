@@ -25,7 +25,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
-LOG="${SAWUBONA_VERIFY_LOG:-tmp/verify.log}"
+LOG="${DATAHUB_VERIFY_LOG:-tmp/verify.log}"
 mkdir -p "$(dirname "$LOG")"
 : >"$LOG"
 
@@ -73,14 +73,28 @@ run_build() {
   env $(echo "$placeholders") npm run build
 }
 
+# The datahub is built against one customer's content folder (npm run
+# content). This uses whichever is in use, so that verifying does not swap a
+# developer's folder for another; CI uses the example. The tests read the
+# example in either case.
+need_content() {
+  if [ ! -f packages/content/current/settings.json ]; then
+    echo "No content folder is in use. Run: npm run content -- <folder>" >&2
+    echo "The example that ships with the datahub is packages/content/example." >&2
+    return 1
+  fi
+}
+
 failed=""
-# QA runs the first four, in this order. The image build runs `build`, which
+# QA runs `content` (with the example folder) and the four after it, in this
+# order. The image build runs `build`, which
 # is where `next build` lints and typechecks the app a second time, with
 # different settings from `gts lint` — both have caught things the other
 # missed, so both are here. `scripts` is not in CI at all: it compiles the
 # index enrichment, which nothing else builds, so a break there is invisible
 # until a load runs.
 for step in \
+  "content|need_content" \
   "lint|npm run lint" \
   "rsc boundary|npm run check:rsc" \
   "test|npm run test:ci" \

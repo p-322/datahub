@@ -59,7 +59,7 @@
 }
 
 @layer components {
-  /* Short gradient rule above a section heading, as on sawubona-commons.eu. */
+  /* Short gradient rule above a section heading. */
   .heading-rule {
     @apply relative pt-5;
   }

@@ -1,17 +1,24 @@
+import {settings} from '@p-322/content';
+import {images} from '@p-322/content/current/assets';
 import Image from 'next/image';
 import classNames from 'classnames';
-import euEmblem from './partners/eu-emblem-official.png';
-import ukriEmblem from './partners/ukri-emblem-official.png';
 
 interface Props {
   className?: string;
 }
 
 /**
- * EU / UKRI funding disclosure required under the ECHOES cascading grant.
- * The text is a legal formula and is deliberately not translated.
+ * The customer's funding statement, from its settings: the funders' emblems
+ * and the text they require. Such a text is a legal formula, so it is shown
+ * as given and not translated.
  */
 export function FundingDisclosure({className}: Props) {
+  const {emblems, paragraphs} = settings.funding;
+
+  if (emblems.length === 0 && paragraphs.length === 0) {
+    return null;
+  }
+
   return (
     <div
       aria-label="Funding disclosure"
@@ -21,31 +28,20 @@ export function FundingDisclosure({className}: Props) {
       )}
     >
       <div className="grid gap-3">
-        <Image
-          src={euEmblem}
-          alt="European Union emblem"
-          className="w-[250px] h-auto"
-        />
-        <Image
-          src={ukriEmblem}
-          alt="UK Research and Innovation emblem"
-          className="w-[150px] h-auto"
-        />
+        {emblems.map(emblem => (
+          <Image
+            key={emblem.image}
+            src={images[emblem.image]}
+            alt={emblem.alt}
+            className="h-auto"
+            style={{width: emblem.width}}
+          />
+        ))}
       </div>
       <div className="flex flex-col gap-3">
-        <p>
-          Sawubona Commons has received support through a cascading grant from
-          ECHOES, which is funded by the European Union under Grant Agreement
-          No. 101157364, with the support of UK Research and Innovation (UKRI)
-          under the UK Government’s Horizon Europe funding guarantee No.
-          10110142 and No. 10110466.
-        </p>
-        <p>
-          Funded by the European Union. Views and opinions expressed are however
-          those of the author(s) only and do not necessarily reflect those of
-          the European Union or ECHOES. Neither the European Union nor the
-          granting authority can be held responsible for them.
-        </p>
+        {paragraphs.map(paragraph => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
       </div>
     </div>
   );

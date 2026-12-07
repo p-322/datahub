@@ -1,8 +1,7 @@
 import {LocalizedMarkdown} from '@p-322/ui';
 import {getTranslations} from 'next-intl/server';
 
-// Sawubona: no contact form. Plain "Mail us" text for now; how contact works
-// is decided later.
+// No contact form: the customer's contact page, then a plain "Mail us" text.
 export default async function Contact() {
   const t = await getTranslations('Contact');
 

@@ -2,6 +2,7 @@ import {notFound} from 'next/navigation';
 import {getRequestConfig} from 'next-intl/server';
 import {locales} from './navigation';
 import {LocaleEnum} from '@/definitions';
+import {loadMessages} from './messages/load';
 
 export default getRequestConfig(async ({locale}) => {
   if (!locales.includes(locale as LocaleEnum)) {
@@ -9,11 +10,6 @@ export default getRequestConfig(async ({locale}) => {
   }
 
   return {
-    messages: (
-      await (locale === 'en'
-        ? // This will enable HMR for `en`
-          import('./messages/en/messages.json')
-        : import(`./messages/${locale}/messages.json`))
-    ).default,
+    messages: await loadMessages(locale),
   };
 });

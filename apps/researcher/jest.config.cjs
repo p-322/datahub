@@ -11,6 +11,10 @@ const customJestConfig = {
   setupFiles: ['<rootDir>/jest.setup.cjs'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    // The tests run against the example content folder, whichever customer's
+    // folder is in use.
+    'current/settings\\.json$':
+      '<rootDir>/../../packages/content/example/settings.json',
   },
   /**
    * Don't try to transform the package `next-intl`, or else you will get the error:

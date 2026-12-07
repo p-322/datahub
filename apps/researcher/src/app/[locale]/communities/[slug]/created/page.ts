@@ -1,6 +1,7 @@
 import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
 import {createPersistentIri} from '@p-322/iris';
+import {settings} from '@p-322/content';
 import {getCommunityBySlug, addIriToCommunity} from '@/lib/community/actions';
 
 interface Props {
@@ -15,7 +16,7 @@ export default async function CommunityCreated({params}: Props) {
 
   const community = await getCommunityBySlug(params.slug);
 
-  const iri = createPersistentIri();
+  const iri = createPersistentIri(settings.idPrefix);
 
   await addIriToCommunity({
     id: community.id,

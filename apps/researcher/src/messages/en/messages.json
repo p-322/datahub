@@ -23,11 +23,11 @@
     "winter": "winter {year}"
   },
   "Meta": {
-    "title": "Sawubona Commons Datahub"
+    "title": "Datahub"
   },
   "Home": {
-    "title": "Sawubona Commons",
-    "description": "Sawubona Commons enables cultural heritage institutions and communities to publish, connect, and enrich collection data on objects that were acquired and traded over centuries of colonial rule. Contribute local knowledge, perspectives, and research on the events that led to the acquisition and transfer of objects, linked to existing records and traced through transparent provenance. <link>See how this works</link>",
+    "title": "Datahub",
+    "description": "This datahub brings together collection data from heritage institutions, and lets communities add their own knowledge and research to it. <link>See how this works</link>",
     "searchLabel": "Search the collections",
     "searchPlaceholder": "Tip: start with a place, a people or an object type",
     "narrativeExplainTitle": "Add your narratives to historical finds and excavations",
@@ -87,9 +87,9 @@
     "contact": "Contact",
     "communities": "Communities",
     "subMenuButton": "About",
-    "consortium": "Sawubona Commons",
+    "consortium": "Datahub",
     "signIn": "Sign in",
-    "footerText": "Sawubona Commons is a neutral, collaborative environment where European institutions and communities of origin connect their collections, share knowledge and develop a shared understanding grounded in many perspectives.",
+    "footerText": "A datahub for collection data from heritage institutions and the communities that add to it.",
     "datahub": "Datahub"
   },
   "LanguageSelector": {
@@ -208,7 +208,7 @@
     "title": "Local Contexts Notices",
     "description": "The Local Contexts Collections Care (CC) Notices are visible identifiers developed specifically for institutions and repositories to support proper cultural care and stewardship of collections, led and guided by Indigenous protocols and authority. <link> Learn more about the Local Contexts Collections Care Notices</link>.",
     "listLabel": "Notices for this object",
-    "defaultProvider": "Sawubona Commons",
+    "defaultProvider": "This datahub",
     "defaultLabel": "This is a standard Notice added to each object to indicate an incomplete, incorrect and/or missing attribution.",
     "addLocalContextsNoticeButton": "Add your Local Contexts Notice",
     "needAccountToAddLocalContextsNotice": "To add Local Contexts Notices to this object, you need an account.",

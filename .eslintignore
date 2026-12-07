@@ -1,3 +1,5 @@
 build/
 # Compiled output of npm run build:scripts; gitignored, but lint still walks it.
 build-scripts/
+# The content folder in use; its assets.ts is written by npm run content.
+packages/content/current/

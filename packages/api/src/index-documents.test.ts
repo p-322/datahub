@@ -46,7 +46,7 @@ describe('toHeritageObject', () => {
     const object = toHeritageObject(objectDocument, 'nl');
 
     expect(object).toStrictEqual({
-      id: 'https://data.sawubona-commons.eu/objects/1234',
+      id: 'https://data.example.org/objects/1234',
       identifier: '1234',
       name: 'Ceremonieel masker',
       description: 'Houten masker met pigment.',
@@ -77,7 +77,7 @@ describe('toHeritageObject', () => {
         },
       ],
       dateCreated: {
-        id: 'https://data.sawubona-commons.eu/objects/1234#dateCreated',
+        id: 'https://data.example.org/objects/1234#dateCreated',
         edtf: '188X',
         startDate: new Date('1880-01-01'),
         endDate: new Date('1889-12-31'),
@@ -94,10 +94,10 @@ describe('toHeritageObject', () => {
       ],
       mainEntityOfPage: 'https://museum-x.example.org/collection/1234',
       isPartOf: {
-        id: 'https://data.sawubona-commons.eu/datasets/museum-x',
+        id: 'https://data.example.org/datasets/museum-x',
         name: 'Collectie Museum X',
         publisher: {
-          id: 'https://data.sawubona-commons.eu/organizations/museum-x',
+          id: 'https://data.example.org/organizations/museum-x',
           name: 'Museum X',
           type: 'Organization',
         },
@@ -143,12 +143,12 @@ describe('toHeritageObject', () => {
 describe('toOrganization', () => {
   it('maps the embedded organization with a localized address', () => {
     expect(toOrganization(objectDocument, 'nl')).toStrictEqual({
-      id: 'https://data.sawubona-commons.eu/organizations/museum-x',
+      id: 'https://data.example.org/organizations/museum-x',
       name: 'Museum X',
       type: 'Organization',
       url: 'https://museum-x.example.org/',
       address: {
-        id: 'https://data.sawubona-commons.eu/organizations/museum-x#address',
+        id: 'https://data.example.org/organizations/museum-x#address',
         streetAddress: 'Museumstraat 1',
         postalCode: '1000 AA',
         addressLocality: 'Amsterdam',
@@ -166,13 +166,13 @@ describe('toProvenanceEvents', () => {
     // destructions and activities: 940,795 of the delivery's 3,206,849.
     expect(events).toHaveLength(objectDocument.events!.length);
     expect(events[0]).toStrictEqual({
-      id: 'https://data.sawubona-commons.eu/objects/1234/events/1',
+      id: 'https://data.example.org/objects/1234/events/1',
       type: ProvenanceEventType.Acquisition,
       additionalTypes: [
         {id: 'http://vocab.getty.edu/aat/300417642', name: 'purchase'},
       ],
       date: {
-        id: 'https://data.sawubona-commons.eu/objects/1234/events/1#date',
+        id: 'https://data.example.org/objects/1234/events/1#date',
         edtf: '1902',
         startDate: new Date('1902-01-01'),
         endDate: new Date('1902-12-31'),
@@ -183,7 +183,7 @@ describe('toProvenanceEvents', () => {
         type: 'Person',
       },
       transferredTo: {
-        id: 'https://data.sawubona-commons.eu/organizations/museum-x',
+        id: 'https://data.example.org/organizations/museum-x',
         name: 'Museum X',
         type: 'Organization',
       },
@@ -191,14 +191,14 @@ describe('toProvenanceEvents', () => {
       location: {id: 'https://sws.geonames.org/2643743/', name: 'London'},
     });
     expect(events[1]).toStrictEqual({
-      id: 'https://data.sawubona-commons.eu/objects/1234/events/2',
+      id: 'https://data.example.org/objects/1234/events/2',
       type: ProvenanceEventType.TransferOfCustody,
-      startsAfter: 'https://data.sawubona-commons.eu/objects/1234/events/1',
+      startsAfter: 'https://data.example.org/objects/1234/events/1',
     });
     // A production names neither party. Its maker is in carriedOutBy, and
     // its own name in label — the two fields the timeline was missing.
     expect(events[2]).toStrictEqual({
-      id: 'https://data.sawubona-commons.eu/objects/1234/events/3',
+      id: 'https://data.example.org/objects/1234/events/3',
       type: ProvenanceEventType.Production,
       label: 'Production',
       carriedOutBy: {
@@ -207,7 +207,7 @@ describe('toProvenanceEvents', () => {
         type: 'Unknown',
       },
       date: {
-        id: 'https://data.sawubona-commons.eu/objects/1234/events/3#date',
+        id: 'https://data.example.org/objects/1234/events/3#date',
         edtf: '188X',
         startDate: new Date('1880-01-01'),
         endDate: new Date('1889-12-31'),

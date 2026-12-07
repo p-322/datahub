@@ -1,3 +1,4 @@
+import {settings} from '@p-322/content';
 import classNames from 'classnames';
 
 interface Props {
@@ -8,8 +9,8 @@ interface Props {
 }
 
 /**
- * Sawubona Commons has no logo mark; the site sets the name as a light,
- * widely tracked uppercase wordmark. This mirrors that treatment.
+ * The name of the site, set as a light, widely tracked uppercase wordmark.
+ * The name comes from the customer's settings.
  */
 export function Wordmark({tagline, size = 'md', className}: Props) {
   return (
@@ -26,7 +27,7 @@ export function Wordmark({tagline, size = 'md', className}: Props) {
           'text-4xl sm:text-6xl lg:text-7xl tracking-[0.08em]': size === 'lg',
         })}
       >
-        Sawubona Commons
+        {settings.siteName}
       </span>
       {tagline && (
         <span

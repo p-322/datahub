@@ -18,6 +18,7 @@
     "typescript": "5.4.5"
   },
   "dependencies": {
+    "@p-322/content": "*",
     "@p-322/list-store": "*",
     "@p-322/tailwind-config": "*",
     "@headlessui/react": "2.0.4",

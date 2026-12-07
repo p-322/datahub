@@ -1,4 +1,4 @@
-// Sawubona: reading an EDTF date string.
+// Reading an EDTF date string.
 //
 // The index carries an Extended Date/Time Format string for most dates
 // (`object.dateCreated.edtf`, `event.date.edtf`) alongside a derived

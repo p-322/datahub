@@ -6,10 +6,10 @@ set -euo pipefail
 
 read -r -p "Container name [datahub-postgres]: " container_name
 container_name=${container_name:-datahub-postgres}
-read -r -p "Database name [sawubona_datahub]: " database_name
-database_name=${database_name:-sawubona_datahub}
-read -r -p "User [sawubona_datahub]: " user_name
-user_name=${user_name:-sawubona_datahub}
+read -r -p "Database name [datahub]: " database_name
+database_name=${database_name:-datahub}
+read -r -p "User [datahub]: " user_name
+user_name=${user_name:-datahub}
 read -r -s -p "Password: " password; echo
 
 docker run --name "${container_name}" -d \

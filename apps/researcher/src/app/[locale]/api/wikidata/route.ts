@@ -1,10 +1,12 @@
 import {LocaleEnum} from '@/definitions';
 import {WikidataConstituentSearcher} from '@p-322/api';
+import {settings} from '@p-322/content';
 import {getLocale} from 'next-intl/server';
 import {NextRequest} from 'next/server';
 
 const datahubConstituentSearcher = new WikidataConstituentSearcher({
   endpointUrl: 'https://query.wikidata.org/sparql',
+  userAgent: `${settings.siteName} Datahub`,
 });
 
 export async function GET(request: NextRequest) {

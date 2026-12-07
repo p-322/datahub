@@ -21,6 +21,7 @@
     "test:integration:watch": "npm run test:integration -- --watchAll"
   },
   "dependencies": {
+    "@p-322/content": "*",
     "@nanopub/nanopub-js": "^0.4.0",
     "@p-322/iris": "*",
     "defu": "6.1.4",
@@ -70,6 +71,9 @@
     "collectCoverage": true,
     "collectCoverageFrom": [
       "<rootDir>/src/**/*.ts"
-    ]
+    ],
+    "moduleNameMapper": {
+      "current/settings\\.json$": "<rootDir>/../content/example/settings.json"
+    }
   }
 }

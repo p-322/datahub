@@ -1,4 +1,4 @@
-// Sawubona: ported from drizzle mysql-core (PlanetScale) to pg-core (Postgres on
+// Ported from drizzle mysql-core (PlanetScale) to pg-core (Postgres on
 // Discovery One). Column-for-column the same shape as upstream after its last
 // migration (0004_object_item_change_primary_key), with these translations:
 //   serial (BIGINT UNSIGNED)            -> bigserial
@@ -7,9 +7,9 @@
 //      migration); pg-core has no onUpdateNow()
 //   no FK upstream (PlanetScale)        -> object_item.object_list_id references
 //      object_list.id ON DELETE CASCADE
-// The authoritative DDL is devops/terraform/servers/discovery-one/sql/
-// sawubona_datahub_schema.sql; `drizzle-kit generate:pg` against this file
-// must produce the same tables.
+// The authoritative DDL is the datahub schema file in
+// devops/terraform/servers/discovery-one/sql/; `drizzle-kit generate:pg`
+// against this file must produce the same tables.
 import {
   bigint,
   bigserial,

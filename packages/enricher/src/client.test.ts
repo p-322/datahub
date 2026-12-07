@@ -9,7 +9,7 @@ import {nanopubAgentIri} from './definitions';
 const DF = new DataFactory();
 
 const registry = 'https://registry.example.org/np/';
-const contributor = 'https://datahub.sawubona-commons.eu/id/0123456789abcdef';
+const contributor = 'https://datahub.example.org/id/0123456789abcdef';
 
 const dctCreated = 'http://purl.org/dc/terms/created';
 const dctCreator = 'http://purl.org/dc/terms/creator';

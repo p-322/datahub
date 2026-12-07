@@ -6,6 +6,7 @@ import {Link, locales, usePathname} from '@/navigation';
 import {SignInButton, SignedOut, UserButton} from '@clerk/nextjs';
 import {NavigationMenu} from '@p-322/ui';
 import {Wordmark} from '@p-322/ui/branding';
+import {settings} from '@p-322/content';
 import {useLocale, useTranslations} from 'next-intl';
 import {useMemo} from 'react';
 import ToFilteredListButton from './to-filtered-list-button';
@@ -50,6 +51,11 @@ export default function Navigation() {
         <Link href="/" className="flex items-center">
           {tNavigation('home')}
         </Link>
+        {settings.menu.map(page => (
+          <Link key={page} href={`/${page}`} className="flex items-center">
+            {tNavigation(page)}
+          </Link>
+        ))}
       </nav>
       <div className="order-4 lg:order-4 text-sm  flex items-center">
         <NavigationMenu

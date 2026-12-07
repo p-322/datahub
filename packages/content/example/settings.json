@@ -1,0 +1,19 @@
+{
+  "siteName": "Example Collections",
+  "siteUrl": "https://datahub.example.org/",
+  "idPrefix": "https://datahub.example.org/id/",
+  "nanopub": {
+    "vocabularyUrl": "https://example.org/ns/nanopub#",
+    "agentUrl": "https://datahub.example.org/nanopub-agent",
+    "agentName": "Example Collections Bot",
+    "toolUrl": "https://datahub.example.org/",
+    "toolName": "Example Collections"
+  },
+  "menu": ["about"],
+  "home": {},
+  "partners": [],
+  "funding": {
+    "emblems": [],
+    "paragraphs": []
+  }
+}

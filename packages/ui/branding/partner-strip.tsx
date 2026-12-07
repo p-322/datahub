@@ -1,26 +1,19 @@
+import {settings} from '@p-322/content';
+import {images} from '@p-322/content/current/assets';
 import Image from 'next/image';
 import classNames from 'classnames';
-import echoes from './partners/echoes-eccch.png';
-import wereldmuseum from './partners/wereldmuseum.png';
-import plimpton from './partners/plimpton-322-mail-footer.png';
-
-const partners = [
-  {name: 'ECHOES-ECCCH', href: 'https://www.echoes-eccch.eu', image: echoes},
-  {
-    name: 'Wereldmuseum',
-    href: 'https://welkom.wereldmuseum.nl',
-    image: wereldmuseum,
-  },
-  {name: 'Plimpton 322', href: 'https://p-322.com', image: plimpton},
-];
 
 interface Props {
   direction?: 'row' | 'column';
   className?: string;
 }
 
-/** The three project partners, as on sawubona-commons.eu. */
+/** The customer's partners, from its settings. */
 export function PartnerStrip({direction = 'row', className}: Props) {
+  if (settings.partners.length === 0) {
+    return null;
+  }
+
   return (
     <div
       aria-label="Partners"
@@ -30,17 +23,17 @@ export function PartnerStrip({direction = 'row', className}: Props) {
         className
       )}
     >
-      {partners.map(partner => (
+      {settings.partners.map(partner => (
         <a
-          key={partner.href}
-          href={partner.href}
+          key={partner.url}
+          href={partner.url}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={partner.name}
           className="no-underline transition hover:-translate-y-px hover:opacity-90"
         >
           <Image
-            src={partner.image}
+            src={images[partner.logo]}
             alt={partner.name}
             className="h-9 w-auto max-w-[7.6rem] object-contain object-left"
           />

@@ -2,6 +2,7 @@ import {nanopubId, NanopubClient} from '../client';
 import {
   ontologyUrl,
   softwareToolIri,
+  softwareToolName,
   type BasicEnrichment,
 } from '../definitions';
 import {
@@ -59,7 +60,7 @@ export class LocalContextsNoticeEnrichmentStorer {
       DF.quad(
         softwareToolId,
         DF.namedNode('http://www.w3.org/2000/01/rdf-schema#label'),
-        DF.literal('Sawubona Commons')
+        DF.literal(softwareToolName)
       )
     );
 
