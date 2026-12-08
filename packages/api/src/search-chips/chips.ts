@@ -647,9 +647,10 @@ export function toSuggestions(
 
 // ---- The page address -------------------------------------------------------
 
-// The chips as one value in the page address, and back. For now coded: the
-// chips as JSON in base64url. Whether the address should be readable is
-// parked by the owner (2026-12-08) until the screen can be tried.
+// The chips as one value in the page address, and back: the chips as JSON
+// in base64url. Coded, not readable: decided by the owner on 2026-12-08, on
+// the condition that addresses from before the chips keep working
+// (chipsFromLegacy).
 // btoa and atob, not Buffer: the browser builds these addresses too.
 export function chipsToParam(chips: Chip[]): string {
   const bytes = new TextEncoder().encode(JSON.stringify(chips));
