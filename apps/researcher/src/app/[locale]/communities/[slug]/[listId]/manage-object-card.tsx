@@ -47,6 +47,14 @@ export default async function ManageObjectCard({objectIri, id}: Props) {
         <div className="text-sm text-neutral-600">
           {object.isPartOf?.publisher?.name}
         </div>
+        {object.identifier && (
+          <div
+            className="text-sm text-neutral-600 break-words"
+            data-testid="object-card-identifier"
+          >
+            {t('identifier', {identifier: object.identifier})}
+          </div>
+        )}
       </div>
       <div className="md:py-2 grow flex justify-end">
         <DeleteObjectButton id={id} />

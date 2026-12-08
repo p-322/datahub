@@ -107,7 +107,8 @@
     "heritageObject": "Erfgoedobject",
     "noImage": "Geen afbeelding",
     "noName": "Geen titel",
-    "nameFallback": "Geen titel — {kind}"
+    "nameFallback": "Geen titel — {kind}",
+    "identifier": "ID: {identifier}"
   },
   "ObjectDetails": {
     "backButton": "Zoeken",
@@ -124,7 +125,6 @@
     "objectIdLabel": "Referentie- of object-ID door de gegevensverstrekker",
     "objectProviderLink": "Link naar objectpagina bronhouder",
     "noData": "Geen <subject></subject> beschikbaar",
-    "identifier": "ID: {identifier}",
     "metadata": "Metadata",
     "name": "Titel",
     "noName": "Geen titel",

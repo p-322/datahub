@@ -38,7 +38,12 @@ export default function HeritageObjectCard({heritageObject}: Props) {
           )}
         </div>
         <div className="text-sm text-neutral-600 p-2">
-          {heritageObject.isPartOf?.publisher?.name}
+          <div>{heritageObject.isPartOf?.publisher?.name}</div>
+          {heritageObject.identifier && (
+            <div className="break-words" data-testid="object-card-identifier">
+              {t('identifier', {identifier: heritageObject.identifier})}
+            </div>
+          )}
         </div>
       </div>
       {imageUrl ? (

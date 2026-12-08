@@ -107,7 +107,8 @@
     "heritageObject": "Heritage object",
     "noImage": "No image",
     "noName": "No title",
-    "nameFallback": "No title — {kind}"
+    "nameFallback": "No title — {kind}",
+    "identifier": "ID: {identifier}"
   },
   "ObjectDetails": {
     "backButton": "Search",
@@ -124,7 +125,6 @@
     "objectIdLabel": "Reference or object ID by the data provider",
     "objectProviderLink": "Link to data provider object page",
     "noData": "No <subject></subject> available",
-    "identifier": "ID: {identifier}",
     "metadata": "Metadata",
     "name": "Title",
     "noName": "No title",

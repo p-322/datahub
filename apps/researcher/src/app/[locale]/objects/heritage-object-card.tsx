@@ -42,7 +42,12 @@ export function HeritageObjectCard({
         )}
       </div>
       <div className="text-sm text-neutral-600 px-2 mb-4 grow">
-        {heritageObject.isPartOf?.publisher?.name}
+        <div>{heritageObject.isPartOf?.publisher?.name}</div>
+        {heritageObject.identifier && (
+          <div className="break-words" data-testid="object-card-identifier">
+            {t('identifier', {identifier: heritageObject.identifier})}
+          </div>
+        )}
       </div>
 
       {imageUrl &&
@@ -121,6 +126,14 @@ export function HeritageObjectListItem({
         <div className="text-sm text-neutral-600">
           {heritageObject.isPartOf?.publisher?.name}
         </div>
+        {heritageObject.identifier && (
+          <div
+            className="text-sm text-neutral-600 break-words"
+            data-testid="object-card-identifier"
+          >
+            {t('identifier', {identifier: heritageObject.identifier})}
+          </div>
+        )}
       </div>
       <div className="md:py-2 grow flex justify-end"></div>
     </Link>
