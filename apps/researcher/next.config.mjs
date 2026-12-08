@@ -22,6 +22,12 @@ if (
   );
 }
 
+// The customer's own rules for the build, when its content folder holds any
+// (build-rules.cjs). `npm run content` compiles the module that applies them.
+const {withCustomerBuildRules} = (
+  await import('../../packages/content/build/build-rules.js')
+).default;
+
 const withNextIntl = createNextIntlPlugin('./src/i18n.ts');
 const withMDX = MDXPlugin();
 
@@ -43,6 +49,9 @@ const nextConfig = {
     mdxRs: true,
     outputFileTracingRoot: path.join(here, '../../'),
   },
+  webpack: withCustomerBuildRules(
+    path.join(here, '../../packages/content/current')
+  ),
   // https://vercel.com/docs/image-optimization
   images: {
     remotePatterns: [{hostname: '**'}],

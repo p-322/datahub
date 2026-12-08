@@ -1,5 +1,6 @@
 {
-  // Compiles the `npm run content` step to plain JavaScript that `node` runs.
+  // Compiles the `npm run content` step to plain JavaScript that `node` runs,
+  // and with it what the application's build settings read (build-rules.ts).
   // The tests and index.ts stay out: index.ts reads the folder this step
   // has yet to put in place.
   "extends": "./tsconfig.json",
@@ -8,5 +9,5 @@
     "declaration": false,
     "sourceMap": false
   },
-  "include": ["src/use-folder.ts"]
+  "include": ["src/use-folder.ts", "src/build-rules.ts"]
 }

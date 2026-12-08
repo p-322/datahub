@@ -19,6 +19,7 @@ builds use.
 | `branding/`, `theme/fonts/`      | Images and font files that `settings.json` names.                                                                                        |
 | `styles.css`                     | Optional. The customer's own stylesheet. It is loaded after the datahub's, so its rules win.                                             |
 | `parts/`                         | Optional. The customer's own version of a part of a page the datahub lets a customer replace; see below.                                 |
+| `build-rules.cjs`                | Optional. The customer's own rules for the build; see below.                                                                             |
 
 Four files are required: `settings.json`, `theme/theme.json`, `texts/en.json`
 and `texts/nl.json`. What each setting means is written down in
@@ -47,3 +48,19 @@ A customer's own version is code that uses the datahub's code. When the
 datahub changes underneath it, the customer's build says so at the moment the
 customer moves to that version of the datahub. A replaced part does not get
 the datahub's later changes to that part.
+
+## Using a kind of file the build does not know
+
+The application is built from the datahub's files and the customer's
+together, and the build takes in only the kinds of file it has a rule for. A
+customer whose own parts use another kind of file brings the rule itself, in
+`build-rules.cjs`. The datahub applies it and does not look at what it is:
+
+    module.exports = {
+      webpack(config) {
+        config.module.rules.push({test: /\.yaml$/, type: 'asset/source'});
+        return config;
+      },
+    };
+
+A wrong rule breaks that customer's own build, and no other.
