@@ -12,10 +12,17 @@ export interface TextsComparison {
   notWorded: string[];
 }
 
+// Texts the datahub has no wording of its own for, and shows only for a
+// customer that writes them. A customer that writes one is using it.
+export const textsOnlyACustomerWrites = [
+  // The line under the title of the home page.
+  'Home.subtitle',
+] as const;
+
 export function compareTexts(datahub: Texts, customer: Texts): TextsComparison {
   const ofDatahub = namesOfTexts(datahub);
   const ofCustomer = namesOfTexts(customer);
-  const known = new Set(ofDatahub);
+  const known = new Set<string>([...ofDatahub, ...textsOnlyACustomerWrites]);
   const worded = new Set(ofCustomer);
 
   return {

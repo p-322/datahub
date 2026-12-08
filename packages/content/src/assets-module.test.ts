@@ -22,6 +22,8 @@ const base = {
 const everything = settingsSchema.parse({
   ...base,
   logo: 'branding/logo.png',
+  logoIcon: 'branding/icon.svg',
+  footerImage: 'branding/footer.svg',
   home: {heroImage: 'branding/hero.jpg'},
   partners: [
     {
@@ -47,8 +49,9 @@ describe('assetsModule', () => {
     .filter(file => !fontFiles.has(file));
 
   it('has an image for every setting that names one', () => {
-    // The logo, the photograph, a partner logo and an emblem.
-    expect(images).toHaveLength(4);
+    // The logo, the icon beside it, the drawing in the footer, the
+    // photograph, a partner logo and an emblem.
+    expect(images).toHaveLength(6);
   });
 
   it.each(images)('imports %s and offers it under that name', file => {

@@ -3,15 +3,27 @@ import CommunityCard from '../communities/community-card';
 import {getCommunities} from '@/lib/community/actions';
 import ErrorMessage from '@/components/error-message';
 import {SortBy} from '@/lib/community/definitions';
-import {getTranslations} from 'next-intl/server';
+import {getMessages, getTranslations} from 'next-intl/server';
 import {SearchFieldHome} from './search-field';
 import {Link} from '@/navigation';
 import Image from 'next/image';
 import {settings} from '@p-322/content';
+import {parts} from '@p-322/content/current/parts';
 import {LocalizedMarkdown} from '@p-322/ui';
 
-export default async function Home() {
+// The home page is a replaceable part: a customer with its own version
+// (parts/home-page.tsx in its content folder) gets that one.
+export default function Home() {
+  const OwnHome = parts['home-page'];
+
+  return OwnHome ? <OwnHome /> : <DatahubHome />;
+}
+
+async function DatahubHome() {
   const t = await getTranslations('Home');
+  // A line under the title, for a customer that writes one.
+  const homeTexts = (await getMessages())['Home'];
+  const hasSubtitle = typeof homeTexts === 'object' && 'subtitle' in homeTexts;
 
   let communities;
   try {
@@ -46,9 +58,11 @@ export default async function Home() {
           >
             {t('title')}
           </h1>
-          <p className="kicker text-accent-200 max-w-md leading-normal drop-shadow-[0_8px_18px_rgba(35,39,44,0.2)]">
-            {t('subtitle')}
-          </p>
+          {hasSubtitle && (
+            <p className="kicker text-accent-200 max-w-md leading-normal drop-shadow-[0_8px_18px_rgba(35,39,44,0.2)]">
+              {t('subtitle')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -69,7 +83,7 @@ export default async function Home() {
             {t.rich('description', {
               em: text => <em>{text}</em>,
               link: text => (
-                <Link href="#how-this-works" className="text-link">
+                <Link href="#home-block" className="text-link">
                   {text}
                 </Link>
               ),
@@ -115,19 +129,16 @@ export default async function Home() {
         </div>
       </div>
 
-      <div className="bg-white" id="how-this-works">
-        <div className="page-column flex flex-col gap-6 py-20">
-          <h2 className="heading-rule text-2xl" tabIndex={0}>
-            {t('howThisWorksTitle')}
-          </h2>
-          <p className="max-w-[46rem] text-ink-600">{t('howThisWorksText')}</p>
-          {/* The customer's own block: the page "home" in its content folder.
-              Nothing is shown when it has none. */}
-          {settings.pages.includes('home') && (
+      {/* The customer's own block: the page "home" in its content folder,
+          heading and all. Nothing is shown when it has none. A text of the
+          customer can link to it as #home-block. */}
+      {settings.pages.includes('home') && (
+        <div className="bg-white" id="home-block">
+          <div className="page-column flex flex-col gap-6 py-20">
             <LocalizedMarkdown name="home" contentPath="@p-322/content" />
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

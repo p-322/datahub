@@ -58,6 +58,10 @@ export const settingsSchema = z.object({
   // The customer's logo, shown in the header and the footer in place of the
   // site's name set as text.
   logo: file.optional(),
+  // A small image shown beside the logo, in the header and the footer.
+  logoIcon: file.optional(),
+  // A drawing shown along the bottom of the footer.
+  footerImage: file.optional(),
   // The pages the customer has, by the name of their file. Not for the
   // customer to write: `npm run content` fills it in from pages/.
   pages: z.array(text).default([]),
@@ -139,6 +143,12 @@ export function filesNamedIn(settings: Settings) {
 
   if (settings.logo) {
     files.push({file: settings.logo, setting: 'logo'});
+  }
+  if (settings.logoIcon) {
+    files.push({file: settings.logoIcon, setting: 'logoIcon'});
+  }
+  if (settings.footerImage) {
+    files.push({file: settings.footerImage, setting: 'footerImage'});
   }
   if (settings.home.heroImage) {
     files.push({file: settings.home.heroImage, setting: 'home.heroImage'});

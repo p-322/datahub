@@ -27,7 +27,7 @@
   },
   "Home": {
     "title": "Datahub",
-    "description": "Deze datahub brengt collectiedata van erfgoedinstellingen bij elkaar en laat gemeenschappen er hun eigen kennis en onderzoek aan toevoegen. <link>Bekijk hoe dit werkt.</link>",
+    "description": "Deze datahub brengt collectiedata van erfgoedinstellingen bij elkaar en laat gemeenschappen er hun eigen kennis en onderzoek aan toevoegen.",
     "searchLabel": "Zoek in de collecties",
     "searchPlaceholder": "Tip: begin met een plaats, een volk of een objecttype",
     "narrativeExplainTitle": "Voeg je interpretaties toe aan vondsten en opgravingen",
@@ -36,10 +36,7 @@
     "communitiesTitle": "Historische en huidige gemeenschappen",
     "communitiesDescription": "Iedereen kan een gemeenschap starten of zich aansluiten bij een bestaande gemeenschap om samen te werken rond historische thema’s. Gemeenschappen kunnen lijsten met vondsten maken en interpretaties toevoegen aan opgravingsdata.",
     "communitiesLink": "Hieronder staan enkele gemeenschappen ter inspiratie. <link>Klik hier om alle gemeenschappen op het platform te bekijken.</link>.",
-    "howThisWorksTitle": "Hoe werkt dit platform?",
-    "howThisWorksText": "Hier volgt een korte uitleg over hoe je historische data kunt zoeken, interpretaties kunt toevoegen en gemeenschappen kunt gebruiken.",
-    "error": "Er is een fout opgetreden bij het laden van de startpagina. Probeer het later opnieuw.",
-    "subtitle": "Een Europees dataplatform en samenwerkingsomgeving voor koloniale collectiedata"
+    "error": "Er is een fout opgetreden bij het laden van de startpagina. Probeer het later opnieuw."
   },
   "SignUp": {
     "pageTitle": "Maak een account aan",

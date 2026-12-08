@@ -17,7 +17,33 @@ builds use.
 | `texts/en.json`, `texts/nl.json` | Only the interface texts this customer words differently. The datahub has its own wording for every text; `{}` keeps all of it.          |
 | `pages/en/`, `pages/nl/`         | Pages of text: `about.mdx`, `faq.mdx`, `contact.mdx`. A page named in the menu must exist in both languages.                             |
 | `branding/`, `theme/fonts/`      | Images and font files that `settings.json` names.                                                                                        |
+| `styles.css`                     | Optional. The customer's own stylesheet. It is loaded after the datahub's, so its rules win.                                             |
+| `parts/`                         | Optional. The customer's own version of a part of a page the datahub lets a customer replace; see below.                                 |
 
 Four files are required: `settings.json`, `theme/theme.json`, `texts/en.json`
 and `texts/nl.json`. What each setting means is written down in
 `packages/content/src/settings-schema.ts`.
+
+## The block on the home page
+
+A page named `home` (`pages/en/home.mdx`, `pages/nl/home.mdx`) is shown as a
+block at the foot of the datahub's home page, heading and all. A text can link
+to it as `#home-block`. Without such a page the home page shows no block.
+
+## Replacing a part of a page
+
+The datahub has one design. A customer that needs a part of a page arranged
+differently puts its own version in `parts/`, under the name of the part:
+
+| File                       | Replaces                                            |
+| -------------------------- | --------------------------------------------------- |
+| `parts/home-page.tsx`      | The whole home page.                                |
+| `parts/community-card.tsx` | The box that shows one community in a list of them. |
+
+A file directly in `parts/` under any other name is refused. Files that such a
+version needs for itself go in a folder under `parts/`.
+
+A customer's own version is code that uses the datahub's code. When the
+datahub changes underneath it, the customer's build says so at the moment the
+customer moves to that version of the datahub. A replaced part does not get
+the datahub's later changes to that part.

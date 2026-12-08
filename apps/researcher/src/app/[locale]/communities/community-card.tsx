@@ -5,6 +5,7 @@ import {Link} from '@/navigation';
 import Image from 'next/image';
 import {Suspense} from 'react';
 import {objectList} from '@p-322/database';
+import {parts} from '@p-322/content/current/parts';
 
 interface MembershipCountProps {
   communityId: string;
@@ -32,7 +33,19 @@ interface CommunityCardProps {
   community: Community;
 }
 
+// The community box is a replaceable part: a customer with its own version
+// (parts/community-card.tsx in its content folder) gets that one.
 export default function CommunityCard({community}: CommunityCardProps) {
+  const OwnCard = parts['community-card'];
+
+  return OwnCard ? (
+    <OwnCard community={community} />
+  ) : (
+    <DatahubCommunityCard community={community} />
+  );
+}
+
+function DatahubCommunityCard({community}: CommunityCardProps) {
   const t = useTranslations('Communities');
 
   // The same surface as the frosted search card on the home page: rounded,
@@ -53,7 +66,9 @@ export default function CommunityCard({community}: CommunityCardProps) {
           alt=""
           className="w-14 h-14 shrink-0 rounded-full object-cover grayscale"
         />
-        <h2 className="text-lg leading-snug">
+        {/* The name wraps inside the box (min-w-0); a single word wider
+            than the box is hyphenated. */}
+        <h2 className="text-lg leading-snug min-w-0 break-words hyphens-auto">
           {t.rich('communityName', {
             name: () => (
               <strong

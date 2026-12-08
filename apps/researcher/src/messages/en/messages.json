@@ -27,7 +27,7 @@
   },
   "Home": {
     "title": "Datahub",
-    "description": "This datahub brings together collection data from heritage institutions, and lets communities add their own knowledge and research to it. <link>See how this works</link>",
+    "description": "This datahub brings together collection data from heritage institutions, and lets communities add their own knowledge and research to it.",
     "searchLabel": "Search the collections",
     "searchPlaceholder": "Tip: start with a place, a people or an object type",
     "narrativeExplainTitle": "Add your narratives to historical finds and excavations",
@@ -36,10 +36,7 @@
     "communitiesTitle": "Historical, or present communities",
     "communitiesDescription": "Anyone can start or join a community to collaborate on historical topics. Communities can create lists of finds and add interpretations to excavation data.",
     "communitiesLink": "Below are some communities to inspire you. <link>Click here to see all communities on the platform.</link>.",
-    "howThisWorksTitle": "How does this platform work?",
-    "howThisWorksText": "Here is a short explanation on how to search historical data, add narratives, and use communities.",
-    "error": "Something went wrong while loading the home page. Please try again later.",
-    "subtitle": "A European data platform and collaboration environment for colonial collection data"
+    "error": "Something went wrong while loading the home page. Please try again later."
   },
   "ObjectSearch": {
     "title": "Search for historical finds",

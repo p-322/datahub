@@ -2,7 +2,11 @@ import {describe, expect, it} from '@jest/globals';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {namesOfTexts, type Texts} from './merge-texts';
-import {compareTexts, describeTexts} from './texts-report';
+import {
+  compareTexts,
+  describeTexts,
+  textsOnlyACustomerWrites,
+} from './texts-report';
 
 // What `npm run content` says about a customer's texts, so that whoever
 // writes them sees two things in one place: what they have written that the
@@ -23,6 +27,17 @@ describe('compareTexts', () => {
 
     expect(notUsed).toEqual(['ContactForm.send']);
   });
+
+  // The datahub shows such a text, so "not used" would be wrong.
+  it.each([...textsOnlyACustomerWrites])(
+    'does not list %s, which the datahub shows only for a customer that writes it',
+    name => {
+      const [section, text] = name.split('.');
+      const {notUsed} = compareTexts(defaults, {[section]: {[text]: 'Ours'}});
+
+      expect(notUsed).toEqual([]);
+    }
+  );
 
   it('lists a text of the datahub that the customer does not word', () => {
     const {notWorded} = compareTexts(defaults, {

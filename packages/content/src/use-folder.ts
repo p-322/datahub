@@ -11,7 +11,9 @@ import {assetsModule} from './assets-module';
 import {checkContentFolder} from './check-folder';
 import type {Texts} from './merge-texts';
 import {listPages, locales} from './pages';
+import {listParts, partsModule} from './parts';
 import {settingsSchema} from './settings-schema';
+import {customerStylesheet, stylesheetFile} from './stylesheet';
 import {compareTexts, describeTexts} from './texts-report';
 
 // `npm run content -- <folder>`: makes a customer's content folder the one
@@ -88,6 +90,16 @@ function main() {
     JSON.stringify(settings, null, 2) + '\n'
   );
   writeFileSync(join(currentFolder, 'assets.ts'), assetsModule(settings));
+  // The customer's own versions of replaceable parts, and its own stylesheet.
+  // Both files are written for every customer, empty for one that has none.
+  writeFileSync(
+    join(currentFolder, 'parts.ts'),
+    partsModule(listParts(folder))
+  );
+  writeFileSync(
+    join(currentFolder, stylesheetFile),
+    customerStylesheet(folder)
+  );
 
   console.log(`The datahub now builds "${settings.siteName}", from ${folder}.`);
 

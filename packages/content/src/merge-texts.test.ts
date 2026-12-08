@@ -44,6 +44,20 @@ describe('mergeTexts', () => {
     expect(mergeTexts(defaults, {})).toEqual(defaults);
   });
 
+  // The datahub shows some texts only when a customer writes them (the line
+  // under the title of the home page), and a customer's own version of a
+  // part of a page has texts of its own.
+  it('keeps a text only the customer has', () => {
+    const texts = mergeTexts(defaults, {
+      Home: {subtitle: 'For everyone'},
+      Walkthrough: {title: 'How it works'},
+    });
+
+    expect(texts).toHaveProperty('Home.subtitle', 'For everyone');
+    expect(texts).toHaveProperty('Walkthrough.title', 'How it works');
+    expect(texts).toHaveProperty('Home.title', 'Datahub');
+  });
+
   it('leaves the datahub texts it was given unchanged', () => {
     const before = JSON.stringify(defaults);
 

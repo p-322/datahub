@@ -17,11 +17,22 @@ export const {colors, fontFamily, boxShadow, backgroundImage} = theme;
 
 const {ink, accent} = colors;
 
-export default {
-  content: [
+// The files a style name ("rotate-2") is looked for in; a name found in none
+// of them gets no style. The customer's own pages and own versions of parts
+// are among them. Paths are read from the application's folder.
+export function filesWithStyleNames(
+  contentFolder = '../../packages/content/current'
+) {
+  return [
     'src/**/*.{js,ts,jsx,tsx}',
     '../../packages/ui/**/*.{js,ts,jsx,tsx}',
-  ],
+    `${contentFolder}/pages/**/*.mdx`,
+    `${contentFolder}/parts/**/*.{ts,tsx}`,
+  ];
+}
+
+export default {
+  content: filesWithStyleNames(),
   theme: {
     extend: {
       colors,

@@ -16,7 +16,7 @@ interface Props {
  */
 export function Wordmark({tagline, size = 'md', className}: Props) {
   if (settings.logo) {
-    return (
+    const logo = (
       <Image
         src={images[settings.logo]}
         alt={settings.siteName}
@@ -28,9 +28,27 @@ export function Wordmark({tagline, size = 'md', className}: Props) {
             'h-6 sm:h-9': size === 'md',
             'h-12 sm:h-20': size === 'lg',
           },
-          className
+          settings.logoIcon ? undefined : className
         )}
       />
+    );
+    if (!settings.logoIcon) {
+      return logo;
+    }
+    // The customer's icon, beside its logo and as tall as it.
+    return (
+      <span className={classNames('inline-flex items-center gap-2', className)}>
+        <Image
+          src={images[settings.logoIcon]}
+          alt=""
+          className={classNames('w-auto', {
+            'h-5': size === 'sm',
+            'h-6 sm:h-9': size === 'md',
+            'h-12 sm:h-20': size === 'lg',
+          })}
+        />
+        {logo}
+      </span>
     );
   }
 

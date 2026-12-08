@@ -2,6 +2,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import type {ZodIssue} from 'zod';
 import {locales, missingPageFiles} from './pages';
+import {replaceableParts, unknownPartFiles} from './parts';
 import {
   filesNamedIn,
   settingsSchema,
@@ -115,6 +116,16 @@ export function checkContentFolder({folder}: Options) {
   for (const file of missingPageFiles(folder)) {
     problems.push(
       `${file} does not exist; a page has to exist in every language.`
+    );
+  }
+
+  // A file in parts/ under a name the application does not ask for would be
+  // ignored without a word.
+  for (const file of unknownPartFiles(folder)) {
+    problems.push(
+      `${file} is not a part the datahub lets a customer replace. ` +
+        `Those are: ${replaceableParts.join(', ')}. ` +
+        'Files of your own that such a part uses go in a folder under parts/.'
     );
   }
 

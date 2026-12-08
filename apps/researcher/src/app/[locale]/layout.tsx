@@ -1,4 +1,7 @@
 import '../globals.css';
+// The customer's own stylesheet, after the datahub's so that its rules win.
+// Empty for a customer without one.
+import '@p-322/content/current/styles.css';
 import {ReactNode} from 'react';
 import {notFound} from 'next/navigation';
 import {NextIntlClientProvider} from 'next-intl';

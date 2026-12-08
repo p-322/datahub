@@ -2,6 +2,8 @@ import {Link} from '@/navigation';
 import {FundingDisclosure, Wordmark} from '@p-322/ui/branding';
 import {getLocale, getTranslations} from 'next-intl/server';
 import {settings} from '@p-322/content';
+import {images} from '@p-322/content/current/assets';
+import Image from 'next/image';
 import {menuLinks} from '@p-322/content/src/menu';
 import ToFilteredListButton from './to-filtered-list-button';
 
@@ -62,6 +64,16 @@ export default async function Footer() {
             )}
           </div>
         </div>
+        {/* The customer's drawing along the bottom of the footer. */}
+        {settings.footerImage && (
+          <div className="max-w-3xl mx-auto mt-12 -mb-12 opacity-20">
+            <Image
+              src={images[settings.footerImage]}
+              alt=""
+              className="w-full h-auto"
+            />
+          </div>
+        )}
       </div>
       <div className="bg-ink-900 px-4 sm:px-10 py-6 border-t border-white/10">
         <FundingDisclosure className="max-w-7xl w-full mx-auto text-ink-200/90" />

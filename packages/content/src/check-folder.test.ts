@@ -199,6 +199,18 @@ describe('a file the settings point at', () => {
       },
     ],
     [
+      'the icon beside the logo',
+      settings => {
+        settings.logoIcon = missing;
+      },
+    ],
+    [
+      'the drawing in the footer',
+      settings => {
+        settings.footerImage = missing;
+      },
+    ],
+    [
       'a partner logo',
       settings => {
         settings.partners = [
