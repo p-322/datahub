@@ -6,8 +6,10 @@ import {useEffect, useRef} from 'react';
 
 export default function FrontendHealthCheck({
   backendUserId,
+  reloadWhenStalled,
 }: {
   backendUserId?: string;
+  reloadWhenStalled: boolean;
 }) {
   const {user, isLoaded} = useUser();
 
@@ -22,9 +24,11 @@ export default function FrontendHealthCheck({
   }, [isLoaded, user]);
 
   // There is a bug within the clerk logic: sometimes, the user never loads.
-  // Refresh the page if `isLoading` stays `false` too long.
+  // Refresh the page if `isLoading` stays `false` too long. Not where the
+  // site is told not to (reload-setting.ts): there the user never loads for
+  // a reason a reload does not fix.
   useEffect(() => {
-    if (!isLoaded) {
+    if (!isLoaded && reloadWhenStalled) {
       const delayDebounceFn = setTimeout(() => {
         if (!isLoadedRef.current) {
           logFailedAuthHealthCheck({
@@ -39,7 +43,7 @@ export default function FrontendHealthCheck({
       return () => clearTimeout(delayDebounceFn);
     }
     return () => null;
-  }, [isLoaded]);
+  }, [isLoaded, reloadWhenStalled]);
 
   // The user in the frontend code using `useUser` and the user from the backend code using
   // `currentUser` should always be the same. Log differences for debugging purposes.
