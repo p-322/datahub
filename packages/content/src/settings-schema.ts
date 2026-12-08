@@ -58,6 +58,9 @@ export const settingsSchema = z.object({
   // The customer's logo, shown in the header and the footer in place of the
   // site's name set as text.
   logo: file.optional(),
+  // The small icon a browser shows in the tab of the site. Without it the
+  // browser shows its own placeholder.
+  favicon: file.optional(),
   // A small image shown beside the logo, in the header and the footer.
   logoIcon: file.optional(),
   // A drawing shown along the bottom of the footer.
@@ -146,6 +149,9 @@ export function filesNamedIn(settings: Settings) {
   }
   if (settings.logoIcon) {
     files.push({file: settings.logoIcon, setting: 'logoIcon'});
+  }
+  if (settings.favicon) {
+    files.push({file: settings.favicon, setting: 'favicon'});
   }
   if (settings.footerImage) {
     files.push({file: settings.footerImage, setting: 'footerImage'});

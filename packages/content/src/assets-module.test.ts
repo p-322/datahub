@@ -23,6 +23,7 @@ const everything = settingsSchema.parse({
   ...base,
   logo: 'branding/logo.png',
   logoIcon: 'branding/icon.svg',
+  favicon: 'branding/favicon.ico',
   footerImage: 'branding/footer.svg',
   home: {heroImage: 'branding/hero.jpg'},
   partners: [
@@ -49,9 +50,9 @@ describe('assetsModule', () => {
     .filter(file => !fontFiles.has(file));
 
   it('has an image for every setting that names one', () => {
-    // The logo, the icon beside it, the drawing in the footer, the
-    // photograph, a partner logo and an emblem.
-    expect(images).toHaveLength(6);
+    // The logo, the icon beside it, the icon in the browser tab, the drawing
+    // in the footer, the photograph, a partner logo and an emblem.
+    expect(images).toHaveLength(7);
   });
 
   it.each(images)('imports %s and offers it under that name', file => {

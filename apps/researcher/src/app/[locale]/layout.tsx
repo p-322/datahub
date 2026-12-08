@@ -13,7 +13,8 @@ import Footer from '@/components/footer';
 import {loadMessages} from '@/messages/load';
 // The customer's own typeface, when its settings name one. It is exposed as
 // --font-sans, which the theme's font names can then start with.
-import {font} from '@p-322/content/current/assets';
+import {font, images} from '@p-322/content/current/assets';
+import {settings} from '@p-322/content';
 
 interface Props {
   children: ReactNode;
@@ -46,7 +47,11 @@ export default async function RootLayout({children, params: {locale}}: Props) {
 
   return (
     <ClerkProvider localization={clerkLocale}>
-      <link rel="icon" href="/favicon.ico" sizes="any" />
+      {/* The customer's own icon for the browser tab, when its settings name
+          one. */}
+      {settings.favicon && (
+        <link rel="icon" href={images[settings.favicon].src} sizes="any" />
+      )}
       <html lang={locale} className={`scroll-smooth ${font.variable}`}>
         <body style={{overscrollBehaviorX: 'auto'}}>
           <div className="min-h-screen flex flex-col">

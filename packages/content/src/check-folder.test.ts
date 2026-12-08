@@ -199,6 +199,12 @@ describe('a file the settings point at', () => {
       },
     ],
     [
+      'the icon in the browser tab',
+      settings => {
+        settings.favicon = missing;
+      },
+    ],
+    [
       'the icon beside the logo',
       settings => {
         settings.logoIcon = missing;
