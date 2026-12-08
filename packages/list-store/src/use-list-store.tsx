@@ -21,10 +21,22 @@ interface ListProps<SortBy> {
   defaultImageFetchMode?: ImageFetchMode;
   defaultLimit: number;
   baseUrl: string;
-  selectedFilters: {
-    [filterKey: string]: (string | number)[] | number | string | undefined;
-  };
+  selectedFilters: SelectedFilters;
+  // Optional: what a change to one filter does to all of them. Without it a
+  // change sets that filter alone. The search field's chips use it, so that
+  // ticking a facet adds a chip (decided by the owner on 2026-12-08).
+  filterTransform?: FilterTransform;
 }
+
+export type SelectedFilters = {
+  [filterKey: string]: (string | number)[] | number | string | undefined;
+};
+
+export type FilterTransform = (
+  selectedFilters: SelectedFilters,
+  key: string,
+  value: SelectedFilters[string]
+) => SelectedFilters;
 
 export interface ListState<SortBy> extends ListProps<SortBy> {
   filterChange: (
@@ -64,8 +76,11 @@ export function createListStore<SortBy>(initProps: ListProps<SortBy>) {
   return createStore<ListState<SortBy>>()((set, get) => ({
     ...initProps,
     filterChange: (key, value) => {
+      const transform = get().filterTransform;
       set({
-        selectedFilters: {...get().selectedFilters, [key]: value},
+        selectedFilters: transform
+          ? transform(get().selectedFilters, key, value)
+          : {...get().selectedFilters, [key]: value},
         offset: 0,
         newDataNeeded: true,
       });
@@ -157,6 +172,7 @@ export type ListProviderProps<SortBy> = PropsWithChildren<{
   defaultImageFetchMode?: ImageFetchMode;
   defaultLimit: number;
   baseUrl: string;
+  filterTransform?: FilterTransform;
 }>;
 
 export function ListProvider<SortBy>({
@@ -166,6 +182,7 @@ export function ListProvider<SortBy>({
   defaultImageFetchMode = ImageFetchMode.None,
   defaultLimit,
   baseUrl,
+  filterTransform,
 }: ListProviderProps<SortBy>) {
   const storeRef = useRef<ListStore<SortBy>>();
   if (!storeRef.current) {
@@ -180,6 +197,7 @@ export function ListProvider<SortBy>({
       baseUrl,
       limit: defaultLimit,
       defaultLimit,
+      filterTransform,
     });
   }
 

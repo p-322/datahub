@@ -1,15 +1,11 @@
-import {
-  ListProvider,
-  ListView,
-  defaultImageFetchMode,
-  defaultLimit,
-} from '@p-322/list-store';
+import {ListView, defaultImageFetchMode, defaultLimit} from '@p-322/list-store';
 import {defaultSortByUserOption} from './sort-mapping';
 import {ReactNode} from 'react';
+import {ChipsListProvider} from '@/components/search/connected';
 
 export default function ObjectLayout({children}: {children: ReactNode}) {
   return (
-    <ListProvider
+    <ChipsListProvider
       baseUrl="/objects"
       defaultSortBy={defaultSortByUserOption}
       defaultImageFetchMode={defaultImageFetchMode}
@@ -17,6 +13,6 @@ export default function ObjectLayout({children}: {children: ReactNode}) {
       defaultLimit={defaultLimit}
     >
       {children}
-    </ListProvider>
+    </ChipsListProvider>
   );
 }

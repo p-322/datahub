@@ -596,5 +596,48 @@
   },
   "Contact": {
     "mailUs": "Mail ons"
+  },
+  "SearchChips": {
+    "search": "Zoeken",
+    "confirm": "Zoekopdracht bevestigen",
+    "searchingFor": "Zoekt naar:",
+    "searchText": "Zoek in de tekst naar “{text}…”",
+    "noTerm": "Geen {facet} met de naam “{value}”. Er is niets gezocht; de tekst blijft staan zodat u die kunt verbeteren.",
+    "facet": {
+      "types": "Type",
+      "subjects": "Onderwerp",
+      "locations": "Plaats van vervaardiging",
+      "materials": "Materiaal",
+      "cultures": "Cultuur",
+      "placesDepicted": "Afgebeelde plaats",
+      "creators": "Maker",
+      "publishers": "Museum",
+      "centuries": "Periode",
+      "decades": "Decennium",
+      "datePrecision": "Nauwkeurigheid datering",
+      "dateOpenness": "Open datering"
+    },
+    "without": "{label}, zonder {excluded}",
+    "made": "Gemaakt {from}–{to}",
+    "madeBefore": "Gemaakt voor {to}",
+    "madeFrom": "Gemaakt vanaf {from}",
+    "madeAround": "Gemaakt rond {around}: {from}–{to}",
+    "inventoryRange": "Inventarisnummers {from} tot {to}",
+    "open": "{label} openen",
+    "joinLabel": "Verbindt met de chips ervoor met",
+    "textIs": "staat in het object",
+    "is": "is",
+    "isNot": "is niet",
+    "moveLeft": "Naar links",
+    "moveRight": "Naar rechts",
+    "remove": "Deze chip verwijderen",
+    "includes": "Met de termen eronder:",
+    "from": "Van",
+    "to": "tot",
+    "within": "De datering van een object mag",
+    "partlyWithin": "deels binnen deze jaren liggen",
+    "entirelyWithin": "geheel binnen deze jaren liggen",
+    "openDates": "Open dateringen meetellen, zoals “voor 1887”",
+    "uncertainDates": "Onzekere (?) en geschatte (~) dateringen meetellen"
   }
 }

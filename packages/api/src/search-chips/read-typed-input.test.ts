@@ -1,5 +1,5 @@
 import {describe, expect, it} from '@jest/globals';
-import {Chip, ChipFacet, readTypedInput, Term} from './chips';
+import {Chip, ChipFacet, readTypedInput, ChipTerm} from './chips';
 
 // What Enter does with the text in the search field. Agreed with the owner on
 // 2026-12-08: everything typed becomes chips, read left to right; a facet
@@ -10,24 +10,24 @@ import {Chip, ChipFacet, readTypedInput, Term} from './chips';
 // the export of 26 November, Botswana and the Kalahari Desert from the
 // Colonial Collections site on 8 December.
 
-const suriname: Term = {
+const suriname: ChipTerm = {
   id: 'Americas|Latin America and the Caribbean|South America|Suriname',
   name: 'Suriname',
 };
-const indonesia: Term = {
+const indonesia: ChipTerm = {
   id: 'Asia|South-eastern Asia|Indonesia',
   name: 'Indonesia',
 };
-const botswana: Term = {
+const botswana: ChipTerm = {
   id: 'Africa|Sub-Saharan Africa|Southern Africa|Botswana',
   name: 'Botswana',
 };
-const kalahari: Term = {
+const kalahari: ChipTerm = {
   id: 'Africa|Sub-Saharan Africa|Southern Africa|Botswana|Kalahari Desert',
   name: 'Kalahari Desert',
 };
 
-const terms: Partial<Record<ChipFacet, Term[]>> = {
+const terms: Partial<Record<ChipFacet, ChipTerm[]>> = {
   locations: [suriname, indonesia, botswana, kalahari],
 };
 
@@ -53,9 +53,9 @@ const text = (
 });
 
 const place = (
-  term: Term,
+  term: ChipTerm,
   join: 'and' | 'or' = 'and',
-  excluded: Term[] = []
+  excluded: ChipTerm[] = []
 ): Chip => ({
   kind: 'term',
   facet: 'locations',

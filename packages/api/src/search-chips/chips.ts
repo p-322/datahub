@@ -15,7 +15,27 @@ export type ChipFacet =
   | 'creators'
   | 'publishers'
   | 'centuries'
-  | 'decades';
+  | 'decades'
+  // Ticked in the facet column; no typed name, and not suggested: their
+  // values are codes such as openStart.
+  | 'datePrecision'
+  | 'dateOpenness';
+
+// Every facet a chip can name, in the order the facet column shows them.
+export const chipFacets: ChipFacet[] = [
+  'locations',
+  'centuries',
+  'decades',
+  'datePrecision',
+  'dateOpenness',
+  'types',
+  'subjects',
+  'materials',
+  'placesDepicted',
+  'cultures',
+  'creators',
+  'publishers',
+];
 
 // How a chip joins the chips before it. Ignored on the first chip.
 export type Join = 'and' | 'or';
@@ -33,18 +53,18 @@ export interface TextChip extends ChipBase {
   text: string;
 }
 
-export interface Term {
+export interface ChipTerm {
   // The term's chain from the top of its thesaurus, as the index holds it.
   id: string;
   // The term itself, the last link of the chain.
   name: string;
 }
 
-export interface TermChip extends ChipBase, Term {
+export interface TermChip extends ChipBase, ChipTerm {
   kind: 'term';
   facet: ChipFacet;
   // Narrower terms the user unticked.
-  excluded: Term[];
+  excluded: ChipTerm[];
 }
 
 export interface DateChip extends ChipBase {
@@ -74,7 +94,7 @@ export type Chip = TextChip | TermChip | DateChip | InventoryRangeChip;
 
 // Finds the terms of a facet whose name equals or starts with the text,
 // ignoring case. Backed by the index; a plain function in tests.
-export type FindTerms = (facet: ChipFacet, text: string) => Promise<Term[]>;
+export type FindTerms = (facet: ChipFacet, text: string) => Promise<ChipTerm[]>;
 
 export type ReadResult =
   | {chips: Chip[]}
@@ -96,7 +116,7 @@ export const typedFacetNames: Record<string, ChipFacet> = {
 
 const typedNameOf = Object.fromEntries(
   Object.entries(typedFacetNames).map(([name, facet]) => [facet, name])
-) as Record<ChipFacet, string>;
+) as Partial<Record<ChipFacet, string>>;
 
 // ---- Reading what was typed -------------------------------------------------
 
@@ -608,7 +628,7 @@ export function toSuggestions(
     ({
       kind: 'term',
       facet,
-      typedName: typedNameOf[facet],
+      typedName: typedNameOf[facet] ?? facet,
       id: b.key,
       name: leafOf(b.key),
       count: b.doc_count,
@@ -678,7 +698,7 @@ export function chipsFromLegacy(options: {
 }): Chip[] {
   const chips: Chip[] = [];
   const filters = options.filters ?? {};
-  for (const facet of Object.keys(typedNameOf) as ChipFacet[]) {
+  for (const facet of chipFacets) {
     for (const id of filters[facet] ?? []) {
       chips.push({
         kind: 'term',

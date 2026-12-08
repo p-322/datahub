@@ -295,6 +295,90 @@ export class HeritageObjectSearcher {
     };
   }
 
+  // The values of the given facets whose term (the last link of its chain)
+  // starts with the letters typed, ignoring case, with their counts over the
+  // whole collection. For the suggestions while typing and for a facet name
+  // typed before a colon.
+  async facetValuesStartingWith(options: {
+    facets: FacetName[];
+    letters: string;
+    locale: Locale;
+    size?: number;
+  }): Promise<Partial<Record<FacetName, {key: string; doc_count: number}[]>>> {
+    const letters = options.letters.replace(/[^\p{L}\p{N} ]/gu, '');
+    if (letters === '') return {};
+    const caseless = [...letters]
+      .map(c =>
+        c.toLowerCase() !== c.toUpperCase()
+          ? `[${c.toLowerCase()}${c.toUpperCase()}]`
+          : c === ' '
+            ? ' '
+            : c
+      )
+      .join('');
+    const include = `(.*\\|)?${caseless}[^|]*`;
+    const request = {
+      size: 0,
+      query: {term: {kind: 'HeritageObject'}},
+      aggregations: Object.fromEntries(
+        options.facets.map(name => [
+          name,
+          {
+            terms: {
+              field: this.facetField(name, options.locale),
+              size: options.size ?? 20,
+              include,
+            },
+          },
+        ])
+      ),
+    };
+    const raw = (await this.client.search<unknown>(request)) as {
+      aggregations?: Record<
+        string,
+        {buckets: {key: string; doc_count: number}[]}
+      >;
+    };
+    return Object.fromEntries(
+      Object.entries(raw.aggregations ?? {}).map(([name, agg]) => [
+        name,
+        agg.buckets.map(b => ({key: String(b.key), doc_count: b.doc_count})),
+      ])
+    );
+  }
+
+  // The terms directly below a term (a chain), with their counts over the
+  // whole collection: listed under a match when a facet name is typed.
+  async facetValuesUnder(options: {
+    facet: FacetName;
+    chain: string;
+    locale: Locale;
+  }): Promise<{key: string; doc_count: number}[]> {
+    const escaped = options.chain.replace(
+      /[.?+*|{}[\]()"\\#@&<>~]/g,
+      c => `\\${c}`
+    );
+    const raw = (await this.client.search<unknown>({
+      size: 0,
+      query: {term: {kind: 'HeritageObject'}},
+      aggregations: {
+        under: {
+          terms: {
+            field: this.facetField(options.facet, options.locale),
+            size: 20,
+            include: `${escaped}\\|[^|]*`,
+          },
+        },
+      },
+    })) as {
+      aggregations?: {under?: {buckets: {key: string; doc_count: number}[]}};
+    };
+    return (raw.aggregations?.under?.buckets ?? []).map(b => ({
+      key: String(b.key),
+      doc_count: b.doc_count,
+    }));
+  }
+
   async search(options?: SearchOptions) {
     const opts = searchOptionsSchema.parse(options ?? {});
 

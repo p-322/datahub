@@ -42,6 +42,18 @@ export class HeritageObjects {
     return this.heritageObjectFetcher.getByIds(options);
   }
 
+  async facetValuesStartingWith(
+    options: Parameters<HeritageObjectSearcher['facetValuesStartingWith']>[0]
+  ) {
+    return this.heritageObjectSearcher.facetValuesStartingWith(options);
+  }
+
+  async facetValuesUnder(
+    options: Parameters<HeritageObjectSearcher['facetValuesUnder']>[0]
+  ) {
+    return this.heritageObjectSearcher.facetValuesUnder(options);
+  }
+
   async search(options?: SearchOptions) {
     return this.heritageObjectSearcher.search(options);
   }

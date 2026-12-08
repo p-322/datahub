@@ -28,8 +28,6 @@ import {
   SearchableMultiSelectFacet,
   TreeFacet,
   Paginator,
-  SelectedFilters,
-  SearchFieldWithLabel,
   OrderSelector,
 } from '@p-322/ui/list';
 import {SmallScreenSubMenu, SubMenuButton, SubMenuDialog} from '@p-322/ui';
@@ -38,6 +36,12 @@ import {ElementType} from 'react';
 import {ListStoreUpdater} from '@/components/list-store-updater';
 import {LocaleEnum} from '@/definitions';
 import SettingsMenu from './settings-menu';
+import {
+  ConnectedChipRow,
+  ConnectedSearchBox,
+} from '@/components/search/connected';
+import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
+import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
 export const revalidate = 60;
@@ -174,7 +178,7 @@ async function FacetMenu({filters, selected}: FacetMenuProps) {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <SearchFieldWithLabel />
+      <ConnectedSearchBox />
       {facets.map(({name, Component, onlyWith, props}) => {
         if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
           return null;
@@ -233,10 +237,18 @@ export default async function SearchResults({searchParams = {}}: Props) {
     },
   });
 
+  // The chips are the search: from ?q=, plus what an older address holds.
+  const chips = chipsFromSearchParams(searchParams);
+  const selectedFilters = filtersFromChips(chips);
+
   let hasError;
   let searchResult: HeritageObjectSearchResult | undefined;
   try {
-    searchResult = await heritageObjects.search({...searchOptions, locale});
+    searchResult = await heritageObjects.search({
+      ...searchOptions,
+      chips,
+      locale,
+    });
   } catch (err) {
     hasError = true;
     console.error(err);
@@ -263,9 +275,9 @@ export default async function SearchResults({searchParams = {}}: Props) {
               totalCount: searchResult.totalCount,
               offset: searchResult.offset,
               limit: searchResult.limit,
-              query: searchOptions.query ?? '',
+              query: '',
               sortBy,
-              selectedFilters: searchOptions.filters,
+              selectedFilters,
               baseUrl: '/objects',
               defaultSortBy: defaultSortByUserOption,
               view: searchParams.view as ListView,
@@ -282,7 +294,7 @@ export default async function SearchResults({searchParams = {}}: Props) {
             </div>
             <FacetMenu
               filters={searchResult.filters}
-              selected={searchOptions.filters ?? {}}
+              selected={selectedFilters}
             />
           </aside>
 
@@ -301,13 +313,20 @@ export default async function SearchResults({searchParams = {}}: Props) {
               <SubMenuDialog title={t('filters')}>
                 <FacetMenu
                   filters={searchResult.filters}
-                  selected={searchOptions.filters ?? {}}
+                  selected={selectedFilters}
                 />
               </SubMenuDialog>
             </SmallScreenSubMenu>
-            <SelectedFilters
-              filters={searchResult.filters}
-              filterSettings={filterSettings}
+            <ConnectedChipRow
+              facetBuckets={Object.fromEntries(
+                chipFacets.map((facet: ChipFacet) => [
+                  facet,
+                  (searchResult.filters[facet] ?? []).map(f => ({
+                    id: String(f.id),
+                    count: f.totalCount,
+                  })),
+                ])
+              )}
             />
             <div className="flex flex-col lg:flex-row lg:justify-between lg:items-end mt-4">
               <h2 className="text-xl" tabIndex={0}>
