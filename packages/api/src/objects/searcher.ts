@@ -11,6 +11,8 @@ import {
 } from '../definitions';
 import type {HeritageObjectSearchResult} from './definitions';
 import {ElasticClient} from '../elastic-client';
+import {facetFields} from './facet-fields';
+import {Chip, chipsToQuery} from '../search-chips/chips';
 import {
   Locale,
   objectDocumentSchema,
@@ -49,21 +51,6 @@ export type ConstructorOptions = z.infer<typeof constructorOptionsSchema>;
 // plain field is localized for 74% of values ("Indonesië" against
 // "Indonesia"), and Dutch labels are worth more than a roll-up over a
 // vocabulary this shallow.
-const facetFields = {
-  types: {field: 'facets.typesPath', localized: true},
-  subjects: {field: 'facets.subjectsPath', localized: true},
-  locations: {field: 'facets.locationsCreatedPath', localized: true},
-  materials: {field: 'facets.materialsPath', localized: true},
-  cultures: {field: 'facets.culturesPath', localized: true},
-  placesDepicted: {field: 'facets.placesDepicted', localized: true},
-  creators: {field: 'facets.creators', localized: false},
-  publishers: {field: 'facets.publisher', localized: true},
-  // Derived from the EDTF statement at index time; see packages/api/src/edtf.ts.
-  centuries: {field: 'facets.centuries', localized: false},
-  decades: {field: 'facets.decades', localized: false},
-  datePrecision: {field: 'facets.datePrecision', localized: false},
-  dateOpenness: {field: 'facets.dateOpenness', localized: false},
-} as const;
 
 type FacetName = keyof typeof facetFields;
 
@@ -100,6 +87,9 @@ const facetBucketSize = 20000;
 const searchOptionsSchema = z.object({
   locale: localeSchema,
   query: z.string().optional().default('*'), // If no query provided, match all
+  // The chips of the search field. When given, they are the whole search:
+  // query and filters are not read.
+  chips: z.array(z.custom<Chip>()).optional(),
   offset: z.number().int().nonnegative().optional().default(0),
   limit: z.number().int().positive().optional().default(10),
   sortBy: SortByEnum.optional().default(SortBy.DateCreated),
@@ -240,20 +230,27 @@ export class HeritageObjectSearcher {
       // Cards need id, name, first image and the publisher; the whole payload
       // is small enough that selecting inside it isn't worth the coupling.
       _source: ['id', 'object'],
-      query: {
-        bool: {
-          must: [
-            {
-              simple_query_string: {
-                query: options.query,
-                fields: [`search.${locale}`],
-                default_operator: 'and',
-              },
+      query: options.chips
+        ? {
+            bool: {
+              must: [chipsToQuery(options.chips, locale)],
+              filter: [{term: {kind: 'HeritageObject'}}],
             },
-          ],
-          filter,
-        },
-      },
+          }
+        : {
+            bool: {
+              must: [
+                {
+                  simple_query_string: {
+                    query: options.query,
+                    fields: [`search.${locale}`],
+                    default_operator: 'and',
+                  },
+                },
+              ],
+              filter,
+            },
+          },
       aggregations,
     };
   }

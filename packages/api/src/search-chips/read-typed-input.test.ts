@@ -1,0 +1,254 @@
+import {describe, expect, it} from '@jest/globals';
+import {Chip, ChipFacet, readTypedInput, Term} from './chips';
+
+// What Enter does with the text in the search field. Agreed with the owner on
+// 2026-12-08: everything typed becomes chips, read left to right; a facet
+// named before a colon is looked up as a term; ranges and dates are typed in
+// the same field.
+//
+// The place chains are as the index holds them: Suriname and Indonesia from
+// the export of 26 November, Botswana and the Kalahari Desert from the
+// Colonial Collections site on 8 December.
+
+const suriname: Term = {
+  id: 'Americas|Latin America and the Caribbean|South America|Suriname',
+  name: 'Suriname',
+};
+const indonesia: Term = {
+  id: 'Asia|South-eastern Asia|Indonesia',
+  name: 'Indonesia',
+};
+const botswana: Term = {
+  id: 'Africa|Sub-Saharan Africa|Southern Africa|Botswana',
+  name: 'Botswana',
+};
+const kalahari: Term = {
+  id: 'Africa|Sub-Saharan Africa|Southern Africa|Botswana|Kalahari Desert',
+  name: 'Kalahari Desert',
+};
+
+const terms: Partial<Record<ChipFacet, Term[]>> = {
+  locations: [suriname, indonesia, botswana, kalahari],
+};
+
+// The lookup's contract: terms whose name equals or starts with the text,
+// ignoring case.
+async function findTerms(facet: ChipFacet, text: string) {
+  return (terms[facet] ?? []).filter(term =>
+    term.name.toLowerCase().startsWith(text.toLowerCase())
+  );
+}
+
+const read = (input: string) => readTypedInput(input, {findTerms});
+
+const text = (
+  t: string,
+  join: 'and' | 'or' = 'and',
+  negated = false
+): Chip => ({
+  kind: 'text',
+  text: t,
+  join,
+  negated,
+});
+
+const place = (
+  term: Term,
+  join: 'and' | 'or' = 'and',
+  excluded: Term[] = []
+): Chip => ({
+  kind: 'term',
+  facet: 'locations',
+  ...term,
+  join,
+  negated: false,
+  excluded,
+});
+
+const date = (fields: Record<string, unknown>): Chip =>
+  ({
+    kind: 'date',
+    within: 'partly',
+    openDates: true,
+    uncertainDates: true,
+    join: 'and',
+    negated: false,
+    ...fields,
+  }) as Chip;
+
+describe('words', () => {
+  it.each([
+    ['one word', 'surin', [text('surin')]],
+    [
+      'two words, each a chip joined by AND',
+      'hoed pijl',
+      [text('hoed'), text('pijl')],
+    ],
+    [
+      'a phrase stays one chip',
+      '"gevlochten hoed"',
+      [text('"gevlochten hoed"')],
+    ],
+    [
+      'words in quotes stay one chip',
+      '"the netherlands"',
+      [text('"the netherlands"')],
+    ],
+    [
+      'OR inside a phrase is part of it',
+      '"bow or arrow"',
+      [text('"bow or arrow"')],
+    ],
+    // Measured on 2026-12-08: loose pieces of TM-0-1 found 43 objects, the
+    // phrase found the one.
+    ['an inventory number becomes a phrase', 'TM-0-1', [text('"TM-0-1"')]],
+    // A Bronbeek number from the export: slashes, but not a date.
+    [
+      'a number with slashes is not a date',
+      '2017/03/21-2-2/83',
+      [text('"2017/03/21-2-2/83"')],
+    ],
+    ['an unknown facet name is text', 'colour:red', [text('colour:red')]],
+  ])('%s', async (_case, input, chips) => {
+    expect(await read(input)).toEqual({chips});
+  });
+});
+
+describe('joins, read left to right', () => {
+  it.each([
+    ['OR', 'hoed OR pijl', [text('hoed'), text('pijl', 'or')]],
+    ['or in lower case', 'hoed or pijl', [text('hoed'), text('pijl', 'or')]],
+    ['Or in mixed case', 'hoed Or pijl', [text('hoed'), text('pijl', 'or')]],
+    ['and in lower case', 'hoed and pijl', [text('hoed'), text('pijl')]],
+    [
+      'not in lower case',
+      'hoed not suriname',
+      [text('hoed'), text('suriname', 'and', true)],
+    ],
+    ['|', 'hoed | pijl', [text('hoed'), text('pijl', 'or')]],
+    ['NOT', 'hoed NOT suriname', [text('hoed'), text('suriname', 'and', true)]],
+    ['-', 'hoed -suriname', [text('hoed'), text('suriname', 'and', true)]],
+    [
+      'no brackets: left to right, not AND first',
+      'hoed OR pijl AND suriname',
+      [text('hoed'), text('pijl', 'or'), text('suriname')],
+    ],
+    [
+      'a bracketed group at the front',
+      '(hoed | pijl) + suriname',
+      [text('hoed'), text('pijl', 'or'), text('suriname')],
+    ],
+    [
+      'a bracketed group at the end is put first',
+      'suriname + (hoed | pijl)',
+      [text('hoed'), text('pijl', 'or'), text('suriname')],
+    ],
+    [
+      'two groups joined cannot be read left to right: one chip, as typed',
+      '(hoed + suriname) | (pijl + indonesia)',
+      [text('(hoed + suriname) | (pijl + indonesia)')],
+    ],
+  ])('%s', async (_case, input, chips) => {
+    expect(await read(input)).toEqual({chips});
+  });
+});
+
+describe('a facet named before a colon', () => {
+  it('becomes the term, as ticking it in the facet does', async () => {
+    expect(await read('placeMade:Suriname')).toEqual({
+      chips: [place(suriname)],
+    });
+  });
+
+  it('takes the one term that starts with the letters typed', async () => {
+    expect(await read('placeMade:surinam')).toEqual({chips: [place(suriname)]});
+  });
+
+  it('refuses a value that names no term, and searches nothing', async () => {
+    expect(await read('placeMade:Surinamo')).toEqual({
+      error: {kind: 'noTerm', facet: 'locations', value: 'Surinamo'},
+    });
+  });
+
+  it('gives a value after OR the facet of the chip before it', async () => {
+    expect(await read('placeMade:Suriname OR Indonesia')).toEqual({
+      chips: [place(suriname), place(indonesia, 'or')],
+    });
+  });
+
+  it('excluding a narrower term gives one chip that leaves it out', async () => {
+    expect(
+      await read('placeMade:Botswana -placeMade:"Kalahari Desert"')
+    ).toEqual({chips: [place(botswana, 'and', [kalahari])]});
+  });
+
+  it('mixes with words', async () => {
+    expect(await read('placeMade:Suriname hoed')).toEqual({
+      chips: [place(suriname), text('hoed')],
+    });
+  });
+
+  it.each([
+    ['type', 'types'],
+    ['subject', 'subjects'],
+    ['placeMade', 'locations'],
+    ['material', 'materials'],
+    ['culture', 'cultures'],
+    ['placeDepicted', 'placesDepicted'],
+    ['maker', 'creators'],
+    ['museum', 'publishers'],
+    ['century', 'centuries'],
+    ['decade', 'decades'],
+  ])('%s: names the facet %s', async (typedName, facet) => {
+    const asked: string[] = [];
+    await readTypedInput(`${typedName}:x`, {
+      findTerms: async (f: ChipFacet) => {
+        asked.push(f);
+        return [];
+      },
+    });
+    expect(asked).toEqual([facet]);
+  });
+});
+
+describe('ranges and dates', () => {
+  it('a range of inventory numbers', async () => {
+    expect(await read('RV-100..RV-200')).toEqual({
+      chips: [
+        {
+          kind: 'inventoryRange',
+          from: 'RV-100',
+          to: 'RV-200',
+          join: 'and',
+          negated: false,
+        },
+      ],
+    });
+  });
+
+  // The defaults are today's search: overlap counts, open and uncertain
+  // datings count.
+  it.each([
+    ['years with ..', '1850..1900', {from: 1850, to: 1900}],
+    ['a decade', '188X', {from: 1880, to: 1889}],
+    ['before a year', '../1887', {to: 1887}],
+    ["a range in the data's own notation", '1880/1890', {from: 1880, to: 1890}],
+  ])('%s', async (_case, input, fields) => {
+    expect(await read(input)).toEqual({chips: [date(fields)]});
+  });
+
+  // Decided by the owner on 2026-12-08: ~ and ? say the searcher is unsure,
+  // and widen the years searched by whole years: a year by 1, a decade by 5,
+  // a century by 20.
+  it.each([
+    ['a year', '1887~', {from: 1886, to: 1888, around: '1887'}],
+    ['a decade', '188X~', {from: 1875, to: 1894, around: '188X'}],
+    ['a century', '18XX~', {from: 1780, to: 1919, around: '18XX'}],
+  ])('unsure about %s widens it', async (_case, input, fields) => {
+    expect(await read(input)).toEqual({chips: [date(fields)]});
+  });
+
+  it('? widens exactly as ~ does', async () => {
+    expect(await read('1887?')).toEqual(await read('1887~'));
+  });
+});
