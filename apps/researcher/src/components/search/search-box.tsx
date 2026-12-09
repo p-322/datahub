@@ -19,7 +19,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import {Modal, ModalButton, ModalHeader} from '@p-322/ui/modal';
+import {Modal, ModalButton, useModal} from '@p-322/ui/modal';
+import {XMarkIcon} from '@heroicons/react/24/outline';
 
 export interface SearchBoxProps {
   chips: Chip[];
@@ -139,7 +140,7 @@ export function SearchBox({
 
   return (
     <div className="w-full max-w-[450px] relative">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-baseline justify-between gap-2 mb-2">
         <label htmlFor={id} className="font-semibold">
           {t('search')}
         </label>
@@ -155,8 +156,12 @@ export function SearchBox({
       </div>
       {help && (
         <Modal id="search-help" variant="medium">
-          <ModalHeader title={t('helpTitle')} />
-          <div className="mt-4 max-h-[70vh] overflow-y-auto pr-2">{help}</div>
+          <HelpHeader title={t('helpTitle')} />
+          {/* The Markdown styling puts backticks around inline code; here they
+              are noise, as the code is already set apart. */}
+          <div className="mt-4 max-h-[70vh] overflow-y-auto pr-2 prose-code:before:content-none prose-code:after:content-none">
+            {help}
+          </div>
         </Modal>
       )}
       <div className="flex justify-between w-full">
@@ -237,6 +242,26 @@ export function SearchBox({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+// The help window's own heading: the main heading of the help, above the
+// section headings of the text.
+function HelpHeader({title}: {title: string}) {
+  const {hide} = useModal();
+  const t = useTranslations('Modal');
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-3">
+      <h1 className="text-2xl font-semibold text-ink-800">{title}</h1>
+      <button
+        type="button"
+        className="flex items-center gap-1 mt-1"
+        onClick={() => hide()}
+      >
+        <span>{t('close')}</span>
+        <XMarkIcon className="w-4 h-4" />
+      </button>
     </div>
   );
 }

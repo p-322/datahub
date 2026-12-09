@@ -226,6 +226,20 @@ describe('search help', () => {
     expect(dialog.textContent).toContain('How to search');
   });
 
+  it('the window has "Searching the collection" as its main heading', async () => {
+    jest.useRealTimers();
+    show([hoed], <h2>A section</h2>);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Search help'}));
+    });
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Searching the collection',
+      })
+    ).toBeTruthy();
+  });
+
   it('without a help text there is no link', () => {
     show();
     expect(screen.queryByRole('button', {name: 'Search help'})).toBeNull();
