@@ -41,6 +41,7 @@ import {
   ConnectedSearchBox,
 } from '@/components/search/connected';
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
+import {SearchHelp} from '@/components/search/search-help';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
@@ -178,7 +179,7 @@ async function FacetMenu({filters, selected}: FacetMenuProps) {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <ConnectedSearchBox />
+      <ConnectedSearchBox help={<SearchHelp />} />
       {facets.map(({name, Component, onlyWith, props}) => {
         if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
           return null;

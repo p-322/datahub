@@ -638,6 +638,8 @@
     "partlyWithin": "deels binnen deze jaren liggen",
     "entirelyWithin": "geheel binnen deze jaren liggen",
     "openDates": "Open dateringen meetellen, zoals “voor 1887”",
-    "uncertainDates": "Onzekere (?) en geschatte (~) dateringen meetellen"
+    "uncertainDates": "Onzekere (?) en geschatte (~) dateringen meetellen",
+    "help": "Hulp bij zoeken",
+    "helpTitle": "Zoeken in de collectie"
   }
 }

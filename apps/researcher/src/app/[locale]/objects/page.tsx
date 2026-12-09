@@ -1,7 +1,8 @@
 import {getTranslations} from 'next-intl/server';
 import SearchResults from './search-results';
 import {InformationCircleIcon} from '@heroicons/react/24/solid';
-import {InitialSearchField} from './initial-search-field';
+import {StartingSearchBox} from '@/components/search/connected';
+import {SearchHelp} from '@/components/search/search-help';
 import {InitialImageFetchMode} from './initial-image-fetch-mode';
 
 // Revalidate the page every n seconds
@@ -31,7 +32,7 @@ export default async function Page({searchParams = {}}: Props) {
             <aside className="w-full md:w-1/3 lg:w-1/5  order-2 md:order-1">
               <div className="w-full flex flex-col gap-6">
                 <div className="w-full max-w-[450px] relative">
-                  <InitialSearchField />
+                  <StartingSearchBox help={<SearchHelp />} />
                 </div>
               </div>
             </aside>

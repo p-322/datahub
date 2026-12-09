@@ -7,6 +7,7 @@ import {NextIntlClientProvider} from 'next-intl';
 import {Chip, ChipFacet, Suggestion, ChipTerm} from '@p-322/api';
 import messages from '@/messages/en/messages.json';
 import {SearchBox} from './search-box';
+import {ReactNode} from 'react';
 
 // The search field, as agreed with the owner on 2026-12-08 and drawn on the
 // canvas "Datahub search field — chips and suggestions" (screens 1 and 2):
@@ -66,7 +67,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-function show(chips: Chip[] = [hoed]) {
+function show(chips: Chip[] = [hoed], help?: ReactNode) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <SearchBox
@@ -74,6 +75,7 @@ function show(chips: Chip[] = [hoed]) {
         onChipsChange={onChipsChange}
         suggest={suggest}
         findTerms={findTerms}
+        help={help}
       />
     </NextIntlClientProvider>
   );
@@ -207,5 +209,25 @@ describe('suggestions', () => {
     await pause(300);
     await press(field, 'Escape');
     expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+});
+
+// Decided by the owner on 2026-12-09: a "Search help" link beside the title
+// of the field opens the help in a window (canvas screens 7 and 8, spot 1).
+describe('search help', () => {
+  it('"Search help" beside the title opens the help in a window', async () => {
+    jest.useRealTimers();
+    show([hoed], <p>How to search</p>);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Search help'}));
+    });
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Searching the collection');
+    expect(dialog.textContent).toContain('How to search');
+  });
+
+  it('without a help text there is no link', () => {
+    show();
+    expect(screen.queryByRole('button', {name: 'Search help'})).toBeNull();
   });
 });

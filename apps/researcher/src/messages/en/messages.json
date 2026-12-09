@@ -638,6 +638,8 @@
     "partlyWithin": "partly within these years",
     "entirelyWithin": "entirely within these years",
     "openDates": "Count open dates, such as “before 1887”",
-    "uncertainDates": "Count uncertain (?) and approximate (~) dates"
+    "uncertainDates": "Count uncertain (?) and approximate (~) dates",
+    "help": "Search help",
+    "helpTitle": "Searching the collection"
   }
 }

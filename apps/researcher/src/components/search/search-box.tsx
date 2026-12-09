@@ -11,13 +11,23 @@ import {
 } from '@p-322/api/src/search-chips/chips';
 import {MagnifyingGlassIcon} from '@heroicons/react/24/solid';
 import {useFormatter, useTranslations} from 'next-intl';
-import {KeyboardEvent, useEffect, useId, useRef, useState} from 'react';
+import {
+  KeyboardEvent,
+  ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import {Modal, ModalButton, ModalHeader} from '@p-322/ui/modal';
 
 export interface SearchBoxProps {
   chips: Chip[];
   onChipsChange: (chips: Chip[]) => void;
   suggest: (typed: string) => Promise<Suggestion[]>;
   findTerms: FindTerms;
+  // The search help, opened by a link beside the title. Without it, no link.
+  help?: ReactNode;
 }
 
 const pauseBeforeSuggesting = 300;
@@ -50,6 +60,7 @@ export function SearchBox({
   onChipsChange,
   suggest,
   findTerms,
+  help,
 }: SearchBoxProps) {
   const t = useTranslations('SearchChips');
   const format = useFormatter();
@@ -128,9 +139,26 @@ export function SearchBox({
 
   return (
     <div className="w-full max-w-[450px] relative">
-      <label htmlFor={id} className="font-semibold">
-        {t('search')}
-      </label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={id} className="font-semibold">
+          {t('search')}
+        </label>
+        {help && (
+          <ModalButton
+            id="search-help"
+            type="button"
+            className="text-sm font-medium text-ink-800 border-2 border-accent-500 rounded-full px-3 py-0.5 hover:bg-accent-100"
+          >
+            {t('help')}
+          </ModalButton>
+        )}
+      </div>
+      {help && (
+        <Modal id="search-help" variant="medium">
+          <ModalHeader title={t('helpTitle')} />
+          <div className="mt-4 max-h-[70vh] overflow-y-auto pr-2">{help}</div>
+        </Modal>
+      )}
       <div className="flex justify-between w-full">
         <input
           id={id}
