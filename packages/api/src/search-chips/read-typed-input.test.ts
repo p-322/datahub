@@ -27,8 +27,20 @@ const kalahari: ChipTerm = {
   name: 'Kalahari Desert',
 };
 
+// From the site on 2026-12-09.
+const paramaribo: ChipTerm = {
+  id: `${suriname.id}|Distrikt Paramaribo`,
+  name: 'Distrikt Paramaribo',
+};
+// Made up, to test the chips of other facets.
+const hats: ChipTerm = {id: 'costume|headgear|hats', name: 'hats'};
+const wood: ChipTerm = {id: 'materials|wood', name: 'wood'};
+const silver: ChipTerm = {id: 'materials|metal|silver', name: 'silver'};
+
 const terms: Partial<Record<ChipFacet, ChipTerm[]>> = {
-  locations: [suriname, indonesia, botswana, kalahari],
+  locations: [suriname, indonesia, botswana, kalahari, paramaribo],
+  types: [hats],
+  materials: [wood, silver],
 };
 
 // The lookup's contract: terms whose name equals or starts with the text,
@@ -59,10 +71,26 @@ const place = (
 ): Chip => ({
   kind: 'term',
   facet: 'locations',
-  ...term,
+  terms: [{...term, excluded}],
+  match: 'any',
   join,
   negated: false,
-  excluded,
+});
+
+// One chip holding several terms of one facet (decided by the owner on
+// 2026-12-09).
+const chip = (
+  facet: ChipFacet,
+  entries: ChipTerm[],
+  match: 'any' | 'all',
+  negated = false
+): Chip => ({
+  kind: 'term',
+  facet,
+  terms: entries.map(t => ({...t, excluded: []})),
+  match,
+  join: 'and',
+  negated,
 });
 
 const date = (fields: Record<string, unknown>): Chip =>
@@ -172,7 +200,7 @@ describe('a facet named before a colon', () => {
 
   it('gives a value after OR the facet of the chip before it', async () => {
     expect(await read('placeMade:Suriname OR Indonesia')).toEqual({
-      chips: [place(suriname), place(indonesia, 'or')],
+      chips: [chip('locations', [suriname, indonesia], 'any')],
     });
   });
 
@@ -250,5 +278,67 @@ describe('ranges and dates', () => {
 
   it('? widens exactly as ~ does', async () => {
     expect(await read('1887?')).toEqual(await read('1887~'));
+  });
+});
+
+describe('one chip per facet', () => {
+  // The owner's example of 2026-12-09: a second place goes into the chip of
+  // the first, so the line does not read (Suriname and hats) or Indonesia.
+  it('a second term of a facet goes into the chip of the first', async () => {
+    expect(
+      await read('placeMade:Suriname AND type:hats OR placeMade:Indonesia')
+    ).toEqual({
+      chips: [
+        chip('locations', [suriname, indonesia], 'any'),
+        chip('types', [hats], 'any'),
+      ],
+    });
+  });
+
+  it.each([
+    ['OR typed: one of these', 'material:wood OR material:silver', 'any'],
+    ['AND typed: all of these', 'material:wood AND material:silver', 'all'],
+    [
+      "no join typed: the facet's own, all for materials",
+      'material:wood material:silver',
+      'all',
+    ],
+  ])('%s', async (_case, input, match) => {
+    expect(await read(input)).toEqual({
+      chips: [chip('materials', [wood, silver], match as 'any' | 'all')],
+    });
+  });
+
+  it("no join typed: the facet's own, one of these for places", async () => {
+    expect(await read('placeMade:Suriname placeMade:Indonesia')).toEqual({
+      chips: [chip('locations', [suriname, indonesia], 'any')],
+    });
+  });
+
+  it('AND typed between two places: all of these', async () => {
+    expect(await read('placeMade:Suriname AND placeMade:Indonesia')).toEqual({
+      chips: [chip('locations', [suriname, indonesia], 'all')],
+    });
+  });
+
+  it('a term above one in the chip takes it in', async () => {
+    expect(
+      await read('placeMade:"Distrikt Paramaribo" OR placeMade:Suriname')
+    ).toEqual({chips: [chip('locations', [suriname], 'any')]});
+  });
+
+  it('"is not" for a term not under one in the chip is a chip of its own', async () => {
+    expect(await read('placeMade:Suriname -placeMade:Indonesia')).toEqual({
+      chips: [
+        chip('locations', [suriname], 'any'),
+        {...chip('locations', [indonesia], 'any'), negated: true},
+      ],
+    });
+  });
+});
+
+describe('everything', () => {
+  it('a star on its own makes no chip', async () => {
+    expect(await read('*')).toEqual({chips: []});
   });
 });

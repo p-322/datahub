@@ -7,6 +7,8 @@ import {
   Chip,
   FindTerms,
   Suggestion,
+  defaultMatch,
+  mergeChips,
   readTypedInput,
 } from '@p-322/api/src/search-chips/chips';
 import {MagnifyingGlassIcon} from '@heroicons/react/24/solid';
@@ -48,9 +50,8 @@ function chipFrom(suggestion: Suggestion): Chip {
     : {
         kind: 'term',
         facet: suggestion.facet,
-        id: suggestion.id,
-        name: suggestion.name,
-        excluded: [],
+        terms: [{id: suggestion.id, name: suggestion.name, excluded: []}],
+        match: defaultMatch(suggestion.facet),
         join: 'and',
         negated: false,
       };
@@ -94,8 +95,10 @@ export function SearchBox({
     return () => clearTimeout(timer);
   }, [typed, suggest]);
 
+  // A term of a facet that has a chip goes into it (decided by the owner on
+  // 2026-12-09). Nothing new, such as a star on its own, changes nothing.
   function add(newChips: Chip[]) {
-    onChipsChange([...chips, ...newChips]);
+    if (newChips.length > 0) onChipsChange(mergeChips(chips, newChips));
     setText('');
     setTyped('');
     setSuggestions([]);

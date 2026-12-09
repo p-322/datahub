@@ -95,15 +95,57 @@ describe('joining chips', () => {
 });
 
 describe('term chips', () => {
+  const entry = (id: string, excluded: string[] = []) => ({
+    id,
+    name: id.split('|').pop(),
+    excluded: excluded.map(e => ({id: e, name: e.split('|').pop()})),
+  });
   const term = (facet: string, id: string, excluded: string[] = []): Chip =>
     ({
       kind: 'term',
       facet,
-      id,
-      name: id.split('|').pop(),
-      excluded: excluded.map(e => ({id: e, name: e.split('|').pop()})),
+      terms: [entry(id, excluded)],
+      match: 'any',
       ...base,
     }) as Chip;
+
+  // One chip holding several terms of a facet (decided by the owner on
+  // 2026-12-09).
+  const indonesia = 'Asia|South-eastern Asia|Indonesia';
+  const several = (match: 'any' | 'all', negated = false): Chip =>
+    ({
+      kind: 'term',
+      facet: 'locations',
+      terms: [entry(botswana, [kalahari]), entry(indonesia)],
+      match,
+      join: 'and',
+      negated,
+    }) as Chip;
+  const field = 'facets.locationsCreatedPath.nl';
+  const botswanaWithout = {
+    bool: {
+      must: [{term: {[field]: botswana}}],
+      must_not: [{term: {[field]: kalahari}}],
+    },
+  };
+
+  it('"one of these": any of its terms', () => {
+    expect(chipsToQuery([several('any')], 'nl')).toEqual(
+      should(botswanaWithout, {term: {[field]: indonesia}})
+    );
+  });
+
+  it('"all of these": every one of its terms', () => {
+    expect(chipsToQuery([several('all')], 'nl')).toEqual({
+      bool: {must: [botswanaWithout, {term: {[field]: indonesia}}]},
+    });
+  });
+
+  it('"is not" leaves out what the whole chip finds', () => {
+    expect(chipsToQuery([several('any', true)], 'nl')).toEqual({
+      bool: {must_not: [should(botswanaWithout, {term: {[field]: indonesia}})]},
+    });
+  });
 
   it('finds the term and everything under it, as ticking it in the facet does', () => {
     expect(chipsToQuery([term('locations', botswana)], 'nl')).toEqual({

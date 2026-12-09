@@ -60,11 +60,122 @@ export interface ChipTerm {
   name: string;
 }
 
-export interface TermChip extends ChipBase, ChipTerm {
+// A term in a chip, with the narrower terms the user unticked.
+export interface ChipTermEntry extends ChipTerm {
+  excluded: ChipTerm[];
+}
+
+// One chip holds every term of one facet (decided by the owner on
+// 2026-12-09), joined by its inner join: 'any' ("one of these") or 'all'
+// ("all of these").
+export interface TermChip extends ChipBase {
   kind: 'term';
   facet: ChipFacet;
-  // Narrower terms the user unticked.
-  excluded: ChipTerm[];
+  terms: ChipTermEntry[];
+  match: 'any' | 'all';
+}
+
+// The inner join a facet's chip starts with (decided by the owner on
+// 2026-12-09): "all of these" for materials and subjects, where an object
+// often has several; "one of these" for the rest, where it mostly has one.
+export function defaultMatch(facet: ChipFacet): 'any' | 'all' {
+  return facet === 'materials' || facet === 'subjects' ? 'all' : 'any';
+}
+
+// A chain is below another when it starts with it, link for link.
+const isBelow = (id: string, above: string) => id.startsWith(`${above}|`);
+
+// Adds one term chip to the chips there are. setMatch, when given, is the
+// inner join a typed AND or OR asks for.
+function mergeTerm(
+  chips: Chip[],
+  added: TermChip,
+  setMatch: 'any' | 'all' | undefined
+): Chip[] {
+  let result = chips;
+  for (const entry of added.terms) {
+    const index = result.findIndex(
+      c => c.kind === 'term' && c.facet === added.facet && !c.negated
+    );
+    const home = index === -1 ? undefined : (result[index] as TermChip);
+    if (!added.negated) {
+      if (!home) {
+        result = [...result, {...added, terms: [entry]}];
+        continue;
+      }
+      const current = result[index] as TermChip;
+      const cover = current.terms.find(
+        t => t.id === entry.id || isBelow(entry.id, t.id)
+      );
+      let terms: ChipTermEntry[];
+      if (cover) {
+        // Already covered; if it was left out, it is taken back in.
+        terms = current.terms.map(t =>
+          t === cover
+            ? {...t, excluded: t.excluded.filter(e => e.id !== entry.id)}
+            : t
+        );
+      } else {
+        // A term above terms of the chip takes them in.
+        terms = [
+          ...current.terms.filter(t => !isBelow(t.id, entry.id)),
+          {...entry, excluded: [...entry.excluded]},
+        ];
+      }
+      result = result.map((c, i) =>
+        i === index ? {...current, terms, match: setMatch ?? current.match} : c
+      );
+      continue;
+    }
+    // "is not" for a term below one of the chip leaves it out of the chip.
+    const current = home ? (result[index] as TermChip) : undefined;
+    const above = current?.terms.find(t => isBelow(entry.id, t.id));
+    if (current && above) {
+      const terms = current.terms.map(t =>
+        t === above && !t.excluded.some(e => e.id === entry.id)
+          ? {...t, excluded: [...t.excluded, {id: entry.id, name: entry.name}]}
+          : t
+      );
+      result = result.map((c, i) => (i === index ? {...current, terms} : c));
+      continue;
+    }
+    // Otherwise a chip of its own; several "is not" terms of a facet share
+    // one. Not (A or B) is "one of these"; not A or not B is "all of these".
+    const struck = result.findIndex(
+      c => c.kind === 'term' && c.facet === added.facet && c.negated
+    );
+    if (struck === -1) {
+      result = [...result, {...added, terms: [entry]}];
+    } else {
+      const chip = result[struck] as TermChip;
+      if (chip.terms.some(t => t.id === entry.id)) continue;
+      result = result.map((c, i) =>
+        i === struck
+          ? {
+              ...chip,
+              terms: [...chip.terms, entry],
+              match: added.join === 'or' ? 'all' : 'any',
+            }
+          : c
+      );
+    }
+  }
+  return result;
+}
+
+// Adds chips to the chips there are (decided by the owner on 2026-12-09):
+// a term of a facet that already has a chip goes into that chip. Added with
+// OR, the chip becomes "one of these"; added with AND, it keeps its inner
+// join. Text, dates and ranges are added at the end.
+export function mergeChips(chips: Chip[], added: Chip[]): Chip[] {
+  let result = chips;
+  for (const chip of added) {
+    result =
+      chip.kind === 'term'
+        ? mergeTerm(result, chip, chip.join === 'or' ? 'any' : undefined)
+        : [...result, chip];
+  }
+  return result;
 }
 
 export interface DateChip extends ChipBase {
@@ -140,6 +251,8 @@ interface Group {
 interface Binary {
   type: 'binary';
   op: Join;
+  // Typed as AND, OR, + or |, rather than implied by a space.
+  explicit: boolean;
   left: Node;
   right: Node;
 }
@@ -234,6 +347,7 @@ class Parser {
       if (!token || token.type === ')') return node;
       let op: Join = 'and';
       let negated = false;
+      const explicit = token.type === 'op' && token.op !== 'not';
       if (token.type === 'op') {
         this.i++;
         if (token.op === 'not') {
@@ -261,7 +375,7 @@ class Parser {
         right.facet = before.facet;
         right.value = right.raw.replace(/^"|"$/g, '');
       }
-      node = {type: 'binary', op, left: node, right};
+      node = {type: 'binary', op, explicit, left: node, right};
     }
   }
 
@@ -294,23 +408,34 @@ class Parser {
 interface Placed {
   leaf: Leaf;
   join: Join;
+  explicit: boolean;
 }
 
 // The leaves in an order that reads left to right, or undefined when the
 // expression cannot be read so: two groups joined, or a group set to "not".
 function flatten(node: Node): Placed[] | undefined {
-  if (node.type === 'leaf') return [{leaf: node, join: 'and'}];
+  if (node.type === 'leaf') return [{leaf: node, join: 'and', explicit: false}];
   if (node.type === 'group') {
     return node.negated ? undefined : flatten(node.inner);
   }
   if (node.right.type === 'leaf') {
     const left = flatten(node.left);
-    return left && [...left, {leaf: node.right, join: node.op}];
+    return (
+      left && [
+        ...left,
+        {leaf: node.right, join: node.op, explicit: node.explicit},
+      ]
+    );
   }
   if (node.left.type === 'leaf') {
     // A and (B or C) is (B or C) and A: the group goes first.
     const right = flatten(node.right);
-    return right && [...right, {leaf: node.left, join: node.op}];
+    return (
+      right && [
+        ...right,
+        {leaf: node.left, join: node.op, explicit: node.explicit},
+      ]
+    );
   }
   return undefined;
 }
@@ -397,9 +522,8 @@ async function toChip(
     return {
       kind: 'term',
       facet: leaf.facet,
-      id: term.id,
-      name: term.name,
-      excluded: [],
+      terms: [{id: term.id, name: term.name, excluded: []}],
+      match: defaultMatch(leaf.facet),
       ...base,
     };
   }
@@ -425,39 +549,14 @@ async function toChip(
   return {kind: 'text', text: leaf.raw, ...base};
 }
 
-// "placeMade:Botswana -placeMade:Kalahari" is one chip that leaves out the
-// narrower term.
-function mergeExclusions(chips: Chip[]): Chip[] {
-  const merged: Chip[] = [];
-  for (const chip of chips) {
-    const before = merged[merged.length - 1];
-    if (
-      chip.kind === 'term' &&
-      chip.negated &&
-      chip.join === 'and' &&
-      before?.kind === 'term' &&
-      !before.negated &&
-      before.facet === chip.facet &&
-      chip.id.startsWith(`${before.id}|`)
-    ) {
-      merged[merged.length - 1] = {
-        ...before,
-        excluded: [...before.excluded, {id: chip.id, name: chip.name}],
-      };
-    } else {
-      merged.push(chip);
-    }
-  }
-  return merged;
-}
-
 // What Enter does with the text in the field.
 export async function readTypedInput(
   input: string,
   options: {findTerms: FindTerms}
 ): Promise<ReadResult> {
   const typed = input.trim();
-  if (typed === '') return {chips: []};
+  // A star on its own asks for everything, which is what no chips find.
+  if (typed === '' || typed === '*') return {chips: []};
   const tree = new Parser(tokenize(typed)).parse();
   if (!tree) {
     // Brackets that do not close, an operator at the end: searched as typed.
@@ -471,13 +570,28 @@ export async function readTypedInput(
       ],
     };
   }
-  const chips: Chip[] = [];
+  // One chip per facet (decided by the owner on 2026-12-09): a term goes
+  // into the chip of its facet; a typed AND or OR sets that chip's inner
+  // join, no join typed keeps it.
+  let chips: Chip[] = [];
   for (const item of placed) {
-    const chip = await toChip(item, options.findTerms);
-    if ('error' in chip) return chip;
-    chips.push(chip as Chip);
+    const read = await toChip(item, options.findTerms);
+    if ('error' in read) return read;
+    const chip = read as Chip;
+    if (chip.kind !== 'term' || chip.negated) {
+      chips =
+        chip.kind === 'term'
+          ? mergeTerm(chips, chip, undefined)
+          : [...chips, chip];
+      continue;
+    }
+    chips = mergeTerm(
+      chips,
+      chip,
+      item.explicit ? (item.join === 'or' ? 'any' : 'all') : undefined
+    );
   }
-  return {chips: mergeExclusions(chips)};
+  return {chips};
 }
 
 // ---- The search the chips make ------------------------------------------------
@@ -497,14 +611,20 @@ function clauseFor(chip: Chip, locale: 'en' | 'nl'): Record<string, unknown> {
       };
     case 'term': {
       const field = facetField(chip.facet, locale);
-      const term = {term: {[field]: chip.id}};
-      if (chip.excluded.length === 0) return term;
-      return {
-        bool: {
-          must: [term],
-          must_not: chip.excluded.map(e => ({term: {[field]: e.id}})),
-        },
-      };
+      const clauses = chip.terms.map(entry => {
+        const term = {term: {[field]: entry.id}};
+        if (entry.excluded.length === 0) return term;
+        return {
+          bool: {
+            must: [term],
+            must_not: entry.excluded.map(e => ({term: {[field]: e.id}})),
+          },
+        };
+      });
+      if (clauses.length === 1) return clauses[0];
+      return chip.match === 'all'
+        ? {bool: {must: clauses}}
+        : {bool: {should: clauses, minimum_should_match: 1}};
     }
     case 'date': {
       const range = {
@@ -680,10 +800,26 @@ export function chipsToParam(chips: Chip[]): string {
     .replace(/=+$/, '');
 }
 
+// Reads the chips back. An address shared before 2026-12-09 holds term
+// chips of one term each, {id, name, excluded}; they are read as chips
+// holding that one term.
 export function chipsFromParam(param: string): Chip[] {
   const base64 = param.replace(/-/g, '+').replace(/_/g, '/');
-  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  const binary = atob(base64);
+  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+  const chips = JSON.parse(new TextDecoder().decode(bytes)) as Chip[];
+  return chips.map(chip => {
+    if (chip.kind !== 'term' || Array.isArray(chip.terms)) return chip;
+    const old = chip as unknown as TermChip & ChipTermEntry;
+    return {
+      kind: 'term',
+      facet: old.facet,
+      terms: [{id: old.id, name: old.name, excluded: old.excluded ?? []}],
+      match: defaultMatch(old.facet),
+      join: old.join,
+      negated: old.negated,
+    };
+  });
 }
 
 // An address from before the chips, with ?query= and one parameter per
@@ -698,18 +834,19 @@ export function chipsFromLegacy(options: {
 }): Chip[] {
   const chips: Chip[] = [];
   const filters = options.filters ?? {};
+  // Before the chips, the values ticked in one facet were ANDed: one chip,
+  // "all of these" when it holds several.
   for (const facet of chipFacets) {
-    for (const id of filters[facet] ?? []) {
-      chips.push({
-        kind: 'term',
-        facet,
-        id,
-        name: leafOf(id),
-        excluded: [],
-        join: 'and',
-        negated: false,
-      });
-    }
+    const ids = filters[facet] ?? [];
+    if (ids.length === 0) continue;
+    chips.push({
+      kind: 'term',
+      facet,
+      terms: ids.map(id => ({id, name: leafOf(id), excluded: []})),
+      match: ids.length > 1 ? 'all' : defaultMatch(facet),
+      join: 'and',
+      negated: false,
+    });
   }
   if (
     filters.dateCreatedStart !== undefined ||

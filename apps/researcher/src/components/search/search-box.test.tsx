@@ -32,12 +32,13 @@ async function findTerms(facet: ChipFacet, value: string) {
 }
 
 const hoed: Chip = {kind: 'text', text: 'hoed', join: 'and', negated: false};
-const place = (term: ChipTerm, join: 'and' | 'or' = 'and'): Chip => ({
+// One chip per facet (decided by the owner on 2026-12-09).
+const place = (...terms: ChipTerm[]): Chip => ({
   kind: 'term',
   facet: 'locations',
-  ...term,
-  excluded: [],
-  join,
+  terms: terms.map(term => ({...term, excluded: []})),
+  match: 'any',
+  join: 'and',
   negated: false,
 });
 
@@ -111,9 +112,26 @@ describe('the search field', () => {
     await press(field, 'Enter');
     expect(onChipsChange).toHaveBeenCalledWith([
       hoed,
-      place(suriname),
-      place(indonesia, 'or'),
+      place(suriname, indonesia),
     ]);
+    expect(field.value).toBe('');
+  });
+
+  it('a term of a facet that has a chip goes into that chip', async () => {
+    const field = show([place(suriname), hoed]);
+    await type(field, 'placeMade:Indonesia');
+    await press(field, 'Enter');
+    expect(onChipsChange).toHaveBeenCalledWith([
+      place(suriname, indonesia),
+      hoed,
+    ]);
+  });
+
+  it('* alone adds no chip: no chips shows every object', async () => {
+    const field = show();
+    await type(field, '*');
+    await press(field, 'Enter');
+    expect(onChipsChange).not.toHaveBeenCalled();
     expect(field.value).toBe('');
   });
 
@@ -166,6 +184,19 @@ describe('suggestions', () => {
     });
     expect(onChipsChange).toHaveBeenCalledWith([hoed, place(suriname)]);
     expect(field.value).toBe('');
+  });
+
+  it('clicking a term of a facet that has a chip puts it into that chip', async () => {
+    const field = show([place(indonesia), hoed]);
+    await type(field, 'Surin');
+    await pause(300);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('option')[0]);
+    });
+    expect(onChipsChange).toHaveBeenCalledWith([
+      place(indonesia, suriname),
+      hoed,
+    ]);
   });
 
   it('clicking the text search adds a chip for every word starting so', async () => {

@@ -1,5 +1,6 @@
 'use client';
 
+import {useFacetTicks} from './facet-ticks';
 import {
   useCallback,
   useMemo,
@@ -87,9 +88,27 @@ export function FacetCheckBox({
     [filterKey, selectedFilters]
   ) as (string | number)[];
 
+  // Where the app says what a box shows (the researcher's chips), a click
+  // adds the value to the list the facet sends, or takes it out, and the app
+  // decides what that means.
+  const ticks = useFacetTicks();
+  const tick = ticks?.tickState(filterKey, String(id));
+
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.checked) {
+      if (tick !== undefined) {
+        const listed = selectedFiltersForKey.some(
+          filterId => String(filterId) === e.target.value
+        );
+        filterChange(
+          filterKey,
+          listed
+            ? selectedFiltersForKey.filter(
+                filterId => String(filterId) !== e.target.value
+              )
+            : [...selectedFiltersForKey, e.target.value]
+        );
+      } else if (e.target.checked) {
         filterChange(filterKey, [...selectedFiltersForKey, e.target.value]);
       } else {
         filterChange(
@@ -98,7 +117,7 @@ export function FacetCheckBox({
         );
       }
     },
-    [filterChange, filterKey, selectedFiltersForKey]
+    [filterChange, filterKey, selectedFiltersForKey, tick]
   );
 
   return (
@@ -113,12 +132,21 @@ export function FacetCheckBox({
           id={`facet-${id}`}
           name={`facet-${id}`}
           value={id}
-          checked={selectedFiltersForKey.some(filterId => id === filterId)}
+          checked={
+            tick !== undefined
+              ? tick === 'ticked' || tick === 'covered'
+              : selectedFiltersForKey.some(filterId => id === filterId)
+          }
+          data-tick={tick}
           onChange={handleChange}
           disabled={!isMounted || newDataNeeded}
         />
         <div
-          className={clipName ? 'truncate max-w-[230px]' : ''}
+          className={`${clipName ? 'truncate max-w-[230px]' : ''} ${
+            tick === 'struck' || tick === 'excluded'
+              ? 'line-through text-neutral-500'
+              : ''
+          }`}
           aria-label={t('accessibilityFacetLabel', {title, name})}
         >
           {name}

@@ -41,9 +41,14 @@ describe('searching with chips', () => {
       {
         kind: 'term',
         facet: 'locations',
-        id: 'Americas|Latin America and the Caribbean|South America|Suriname',
-        name: 'Suriname',
-        excluded: [],
+        terms: [
+          {
+            id: 'Americas|Latin America and the Caribbean|South America|Suriname',
+            name: 'Suriname',
+            excluded: [],
+          },
+        ],
+        match: 'any',
         join: 'or',
         negated: false,
       },

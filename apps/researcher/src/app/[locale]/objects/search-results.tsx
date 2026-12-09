@@ -38,6 +38,7 @@ import {LocaleEnum} from '@/definitions';
 import SettingsMenu from './settings-menu';
 import {
   ConnectedChipRow,
+  ChipFacetTicks,
   ConnectedSearchBox,
 } from '@/components/search/connected';
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
@@ -177,29 +178,33 @@ interface FacetMenuProps {
 async function FacetMenu({filters, selected}: FacetMenuProps) {
   const t = await getTranslations('Filters');
 
+  // The facets show what the chips hold (decided by the owner on
+  // 2026-12-09).
   return (
-    <div className="w-full flex flex-col gap-6">
-      <ConnectedSearchBox help={<SearchHelp />} />
-      {facets.map(({name, Component, onlyWith, props}) => {
-        if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
-          return null;
-        }
+    <ChipFacetTicks>
+      <div className="w-full flex flex-col gap-6">
+        <ConnectedSearchBox help={<SearchHelp />} />
+        {facets.map(({name, Component, onlyWith, props}) => {
+          if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
+            return null;
+          }
 
-        const key = name as keyof HeritageObjectSearchResult['filters'];
-        const label = labellers[key];
+          const key = name as keyof HeritageObjectSearchResult['filters'];
+          const label = labellers[key];
 
-        return (
-          <Component
-            key={name}
-            title={t(`${name}Filter`)}
-            testId={`${name}Filter`}
-            filterKey={name}
-            filters={label ? label(filters[key], t) : filters[key]}
-            {...props}
-          />
-        );
-      })}
-    </div>
+          return (
+            <Component
+              key={name}
+              title={t(`${name}Filter`)}
+              testId={`${name}Filter`}
+              filterKey={name}
+              filters={label ? label(filters[key], t) : filters[key]}
+              {...props}
+            />
+          );
+        })}
+      </div>
+    </ChipFacetTicks>
   );
 }
 

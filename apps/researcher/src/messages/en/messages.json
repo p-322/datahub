@@ -640,6 +640,13 @@
     "openDates": "Count open dates, such as “before 1887”",
     "uncertainDates": "Count uncertain (?) and approximate (~) dates",
     "help": "Search help",
-    "helpTitle": "Searching the collection"
+    "helpTitle": "Searching the collection",
+    "termWithout": "{name} (without {excluded})",
+    "matchAnyWord": "or",
+    "matchAllWord": "and",
+    "matchLabel": "The terms of this chip",
+    "matchAny": "one of these",
+    "matchAll": "all of these",
+    "removeTerm": "Remove {name}"
   }
 }

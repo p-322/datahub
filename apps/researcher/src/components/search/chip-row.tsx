@@ -6,7 +6,9 @@
 // be dragged, or moved with the buttons in an opened chip.
 import {
   Chip,
+  ChipFacet,
   ChipTerm,
+  ChipTermEntry,
   DateChip,
   TermChip,
   moveChip,
@@ -17,30 +19,33 @@ import {DragEvent, useEffect, useState} from 'react';
 export interface ChipRowProps {
   chips: Chip[];
   onChipsChange: (chips: Chip[]) => void;
-  // The terms directly below a term chip's term, with their counts in the
+  // The terms directly below one term of a chip, with their counts in the
   // current results.
-  narrower: (chip: TermChip) => {term: ChipTerm; count: number}[];
+  narrower: (
+    facet: ChipFacet,
+    termId: string
+  ) => {term: ChipTerm; count: number}[];
 }
 
 type T = (key: string, values?: Record<string, string | number>) => string;
 
-function termName(chip: TermChip, tf: T) {
-  switch (chip.facet) {
+function termName(facet: ChipFacet, term: ChipTerm, tf: T) {
+  switch (facet) {
     case 'centuries': {
-      const year = Number(chip.id);
+      const year = Number(term.id);
       const ordinal = Math.floor(Math.abs(year) / 100) + 1;
       return tf(year < 0 ? 'centuryBeforeCommonEra' : 'century', {
         century: ordinal,
       });
     }
     case 'decades':
-      return tf('decade', {decade: chip.id});
+      return tf('decade', {decade: term.id});
     case 'datePrecision':
-      return tf(`datePrecisionValue.${chip.id}`);
+      return tf(`datePrecisionValue.${term.id}`);
     case 'dateOpenness':
-      return tf(`dateOpennessValue.${chip.id}`);
+      return tf(`dateOpennessValue.${term.id}`);
     default:
-      return chip.name;
+      return term.name;
   }
 }
 
@@ -59,18 +64,32 @@ function dateLabel(chip: DateChip, t: T) {
   return t('madeFrom', {from: chip.from ?? ''});
 }
 
-function chipLabel(chip: Chip, t: T, tf: T) {
+const excludedNames = (excluded: ChipTerm[]) =>
+  excluded.map(e => e.name).join(', ');
+
+// A term chip in words: "Place made: Botswana, without Kalahari Desert",
+// "Place made: Suriname or Indonesia", "Material: wood and silver".
+export function chipLabel(chip: Chip, t: T, tf: T) {
   switch (chip.kind) {
     case 'text':
       return chip.text;
     case 'term': {
-      const label = `${t(`facet.${chip.facet}`)}: ${termName(chip, tf)}`;
-      return chip.excluded.length === 0
-        ? label
-        : t('without', {
-            label,
-            excluded: chip.excluded.map(e => e.name).join(', '),
-          });
+      const facet = t(`facet.${chip.facet}`);
+      if (chip.terms.length === 1) {
+        const [only] = chip.terms;
+        const label = `${facet}: ${termName(chip.facet, only, tf)}`;
+        return only.excluded.length === 0
+          ? label
+          : t('without', {label, excluded: excludedNames(only.excluded)});
+      }
+      const word = t(chip.match === 'all' ? 'matchAllWord' : 'matchAnyWord');
+      const names = chip.terms.map(entry => {
+        const name = termName(chip.facet, entry, tf);
+        return entry.excluded.length === 0
+          ? name
+          : t('termWithout', {name, excluded: excludedNames(entry.excluded)});
+      });
+      return `${facet}: ${names.join(` ${word} `)}`;
     }
     case 'date':
       return dateLabel(chip, t);
@@ -134,7 +153,7 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
         {chip.kind === 'term' && (
           <TermPanel
             chip={chip}
-            narrower={narrower(chip)}
+            narrower={narrower}
             onChange={c => replace(index, c)}
           />
         )}
@@ -291,15 +310,84 @@ function TermPanel({
   onChange,
 }: {
   chip: TermChip;
-  narrower: {term: ChipTerm; count: number}[];
+  narrower: ChipRowProps['narrower'];
   onChange: (chip: TermChip) => void;
+}) {
+  const t = useTranslations('SearchChips') as unknown as T;
+  const tf = useTranslations('Filters') as unknown as T;
+  const several = chip.terms.length > 1;
+  const setEntry = (entry: ChipTermEntry) =>
+    onChange({
+      ...chip,
+      terms: chip.terms.map(e => (e.id === entry.id ? entry : e)),
+    });
+  return (
+    <div className="flex flex-col gap-3">
+      {several && (
+        <div className="flex flex-col gap-1">
+          <span className="text-neutral-600">{t('matchLabel')}</span>
+          <div className="flex">
+            {(['any', 'all'] as const).map(match => (
+              <button
+                key={match}
+                type="button"
+                className={segment(chip.match === match)}
+                onClick={() => onChange({...chip, match})}
+              >
+                {t(match === 'any' ? 'matchAny' : 'matchAll')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {chip.terms.map(entry => {
+        const name = termName(chip.facet, entry, tf);
+        return (
+          <div key={entry.id} className="flex flex-col gap-2">
+            {several && (
+              <div className="flex items-center justify-between gap-2">
+                <b>{name}</b>
+                <button
+                  type="button"
+                  className="underline text-red-800"
+                  onClick={() =>
+                    onChange({
+                      ...chip,
+                      terms: chip.terms.filter(e => e.id !== entry.id),
+                    })
+                  }
+                >
+                  {t('removeTerm', {name})}
+                </button>
+              </div>
+            )}
+            <NarrowerList
+              entry={entry}
+              narrower={narrower(chip.facet, entry.id)}
+              onChange={setEntry}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function NarrowerList({
+  entry,
+  narrower,
+  onChange,
+}: {
+  entry: ChipTermEntry;
+  narrower: {term: ChipTerm; count: number}[];
+  onChange: (entry: ChipTermEntry) => void;
 }) {
   const t = useTranslations('SearchChips');
   // An excluded term has no objects in the results, so it may be missing from
   // the list: it is added, so it can be ticked again.
   const listed: {term: ChipTerm; count?: number}[] = [
     ...narrower,
-    ...chip.excluded
+    ...entry.excluded
       .filter(e => !narrower.some(n => n.term.id === e.id))
       .map(term => ({term})),
   ];
@@ -308,7 +396,7 @@ function TermPanel({
     <div className="flex flex-col gap-2">
       <span className="text-neutral-600">{t('includes')}</span>
       {listed.map(({term, count}) => {
-        const excluded = chip.excluded.some(e => e.id === term.id);
+        const excluded = entry.excluded.some(e => e.id === term.id);
         return (
           <label key={term.id} className="flex items-center gap-2">
             <input
@@ -316,10 +404,10 @@ function TermPanel({
               checked={!excluded}
               onChange={() =>
                 onChange({
-                  ...chip,
+                  ...entry,
                   excluded: excluded
-                    ? chip.excluded.filter(e => e.id !== term.id)
-                    : [...chip.excluded, term],
+                    ? entry.excluded.filter(e => e.id !== term.id)
+                    : [...entry.excluded, term],
                 })
               }
             />

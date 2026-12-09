@@ -22,14 +22,53 @@ const kalahari: ChipTerm = {
   name: 'Kalahari Desert',
 };
 
+const suriname: ChipTerm = {
+  id: 'Americas|Latin America and the Caribbean|South America|Suriname',
+  name: 'Suriname',
+};
+const paramaribo: ChipTerm = {
+  id: `${suriname.id}|Distrikt Paramaribo`,
+  name: 'Distrikt Paramaribo',
+};
+const indonesia: ChipTerm = {
+  id: 'Asia|South-eastern Asia|Indonesia',
+  name: 'Indonesia',
+};
+
 const place = (excluded: ChipTerm[] = []): Chip => ({
   kind: 'term',
   facet: 'locations',
-  ...botswana,
-  excluded,
+  terms: [{...botswana, excluded}],
+  match: 'any',
   join: 'and',
   negated: false,
 });
+// One chip per facet (decided by the owner on 2026-12-09).
+const places = (
+  match: 'any' | 'all' = 'any',
+  surinameWithout: ChipTerm[] = []
+): Chip => ({
+  kind: 'term',
+  facet: 'locations',
+  terms: [
+    {...suriname, excluded: surinameWithout},
+    {...indonesia, excluded: []},
+  ],
+  match,
+  join: 'and',
+  negated: false,
+});
+const materials: Chip = {
+  kind: 'term',
+  facet: 'materials',
+  terms: [
+    {id: 'wood', name: 'wood', excluded: []},
+    {id: 'silver', name: 'silver', excluded: []},
+  ],
+  match: 'all',
+  join: 'and',
+  negated: false,
+};
 const text = (
   t: string,
   join: 'and' | 'or' = 'and',
@@ -65,7 +104,13 @@ function show(chips: Chip[]) {
       <ChipRow
         chips={chips}
         onChipsChange={onChipsChange}
-        narrower={() => [{term: kalahari, count: 20}]}
+        narrower={(facet, termId) =>
+          facet === 'locations' && termId === botswana.id
+            ? [{term: kalahari, count: 20}]
+            : facet === 'locations' && termId === suriname.id
+              ? [{term: paramaribo, count: 900}]
+              : []
+        }
       />
     </NextIntlClientProvider>
   );
@@ -204,6 +249,60 @@ describe('an opened term chip', () => {
       fireEvent.click(box);
     });
     expect(onChipsChange).toHaveBeenCalledWith([place()]);
+  });
+});
+
+describe('a chip with several terms of one facet', () => {
+  it('says them joined by "or" for "one of these", "and" for "all of these"', () => {
+    show([places('any'), materials]);
+    expect(chipTexts()).toEqual([
+      'Place made: Suriname or Indonesia',
+      'AND Material: wood and silver',
+    ]);
+  });
+
+  it('says what each term leaves out', () => {
+    show([places('any', [paramaribo])]);
+    expect(chipTexts()).toEqual([
+      'Place made: Suriname (without Distrikt Paramaribo) or Indonesia',
+    ]);
+  });
+
+  it('opened, chooses between "one of these" and "all of these"', async () => {
+    show([places('any')]);
+    await open(0);
+    await click('all of these');
+    expect(onChipsChange).toHaveBeenCalledWith([places('all')]);
+  });
+
+  it('with one term, has no such choice', async () => {
+    show([place()]);
+    await open(0);
+    expect(screen.queryByRole('button', {name: 'one of these'})).toBeNull();
+    expect(screen.queryByRole('button', {name: 'all of these'})).toBeNull();
+  });
+
+  it('opened, removes one term and keeps the other', async () => {
+    show([places('any')]);
+    await open(0);
+    await click('Remove Indonesia');
+    expect(onChipsChange).toHaveBeenCalledWith([
+      {
+        ...places('any'),
+        terms: [{...suriname, excluded: []}],
+      },
+    ]);
+  });
+
+  it('opened, lists the terms below each term, and unticking one leaves it out', async () => {
+    show([places('any')]);
+    await open(0);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('checkbox', {name: /Distrikt Paramaribo/})
+      );
+    });
+    expect(onChipsChange).toHaveBeenCalledWith([places('any', [paramaribo])]);
   });
 });
 

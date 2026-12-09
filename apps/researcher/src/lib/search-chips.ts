@@ -10,6 +10,9 @@ import {
   chipsFromLegacy,
   chipsFromParam,
   chipsToParam,
+  defaultMatch,
+  mergeChips,
+  TermChip,
 } from '@p-322/api/src/search-chips/chips';
 import type {SelectedFilters} from '@p-322/list-store';
 
@@ -24,7 +27,15 @@ const asYear = (value: string | string[] | undefined) => {
 };
 
 const hasTerm = (chips: Chip[], facet: ChipFacet, id: string) =>
-  chips.some(c => c.kind === 'term' && c.facet === facet && c.id === id);
+  chips.some(
+    c =>
+      c.kind === 'term' && c.facet === facet && c.terms.some(t => t.id === id)
+  );
+
+const isBelow = (id: string, above: string) => id.startsWith(`${above}|`);
+
+const termChipsOf = (chips: Chip[], facet: ChipFacet) =>
+  chips.filter((c): c is TermChip => c.kind === 'term' && c.facet === facet);
 
 // The chips a results page searches with: those in ?q=, then those an
 // address from before the chips holds (?query=, one parameter per facet,
@@ -78,28 +89,77 @@ export function facetSelection(
   const selection: Partial<Record<ChipFacet, string[]>> = {};
   for (const chip of chips) {
     if (chip.kind === 'term' && !chip.negated) {
-      selection[chip.facet] = [...(selection[chip.facet] ?? []), chip.id];
+      selection[chip.facet] = [
+        ...(selection[chip.facet] ?? []),
+        ...chip.terms.map(t => t.id),
+      ];
     }
   }
   return selection;
 }
 
-// Ticking a value in the facet column adds its chip at the end; unticking
-// removes it.
+// What the facet tree shows for a term (decided by the owner on 2026-12-09):
+// the chips decide it, the tree only shows it.
+export function facetTickState(
+  chips: Chip[],
+  facet: ChipFacet,
+  id: string
+): 'ticked' | 'covered' | 'excluded' | 'struck' | 'none' {
+  const own = termChipsOf(chips, facet);
+  for (const chip of own.filter(c => c.negated)) {
+    if (chip.terms.some(t => t.id === id || isBelow(id, t.id))) return 'struck';
+  }
+  for (const chip of own.filter(c => !c.negated)) {
+    for (const entry of chip.terms) {
+      if (entry.id === id) return 'ticked';
+      if (isBelow(id, entry.id)) {
+        return entry.excluded.some(e => e.id === id || isBelow(id, e.id))
+          ? 'excluded'
+          : 'covered';
+      }
+    }
+  }
+  return 'none';
+}
+
+// A click on a value in the facet column, by what the tree shows for it
+// (decided by the owner on 2026-12-09): a ticked term leaves its chip, and
+// the chip goes when it is empty; a term ticked with one above it is left
+// out; a term left out is taken back in; a struck term leaves its "is not"
+// chip; any other term goes into the chip of its facet.
 export function toggleFacetValue(
   chips: Chip[],
   facet: ChipFacet,
   term: ChipTerm
 ): Chip[] {
-  if (hasTerm(chips, facet, term.id)) {
-    return chips.filter(
-      c => !(c.kind === 'term' && c.facet === facet && c.id === term.id)
-    );
+  const asChip = (negated: boolean): Chip => ({
+    kind: 'term',
+    facet,
+    terms: [{...term, excluded: []}],
+    match: defaultMatch(facet),
+    join: 'and',
+    negated,
+  });
+  const withoutTerm = (negated: boolean) =>
+    chips.flatMap(c => {
+      if (c.kind !== 'term' || c.facet !== facet || c.negated !== negated) {
+        return [c];
+      }
+      const terms = c.terms.filter(t => t.id !== term.id);
+      return terms.length === 0 ? [] : [{...c, terms}];
+    });
+
+  switch (facetTickState(chips, facet, term.id)) {
+    case 'ticked':
+      return withoutTerm(false);
+    case 'covered':
+      return mergeChips(chips, [asChip(true)]);
+    case 'excluded':
+    case 'none':
+      return mergeChips(chips, [asChip(false)]);
+    case 'struck':
+      return withoutTerm(true);
   }
-  return [
-    ...chips,
-    {kind: 'term', facet, ...term, excluded: [], join: 'and', negated: false},
-  ];
 }
 
 const leafOf = (id: string) => id.split('|').pop() ?? id;

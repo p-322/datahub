@@ -4,7 +4,11 @@ import {
   chipsFromLegacy,
   chipsFromParam,
   chipsToParam,
+  ChipFacet,
+  ChipTerm,
+  defaultMatch,
   inventorySortKey,
+  mergeChips,
   moveChip,
 } from './chips';
 
@@ -71,9 +75,21 @@ describe('the chips in the page address', () => {
     {
       kind: 'term',
       facet: 'locations',
-      id: botswana,
-      name: 'Botswana',
-      excluded: [{id: `${botswana}|Kalahari Desert`, name: 'Kalahari Desert'}],
+      terms: [
+        {
+          id: botswana,
+          name: 'Botswana',
+          excluded: [
+            {id: `${botswana}|Kalahari Desert`, name: 'Kalahari Desert'},
+          ],
+        },
+        {
+          id: 'Asia|South-eastern Asia|Indonesia',
+          name: 'Indonesia',
+          excluded: [],
+        },
+      ],
+      match: 'any',
       join: 'and',
       negated: false,
     },
@@ -114,9 +130,8 @@ describe('the chips in the page address', () => {
       {
         kind: 'term',
         facet: 'locations',
-        id: botswana,
-        name: 'Botswana',
-        excluded: [],
+        terms: [{id: botswana, name: 'Botswana', excluded: []}],
+        match: 'any',
         join: 'and',
         negated: false,
       },
@@ -126,6 +141,192 @@ describe('the chips in the page address', () => {
         join: 'and',
         negated: false,
       },
+    ]);
+  });
+});
+
+describe('an address from before the chips with several values in a facet', () => {
+  // The searcher then ANDed the values within a facet. One chip holds them,
+  // with "all of these", so the link finds what it found.
+  it('becomes one chip, "all of these"', () => {
+    const botswana = 'Africa|Sub-Saharan Africa|Southern Africa|Botswana';
+    const indonesia = 'Asia|South-eastern Asia|Indonesia';
+    expect(
+      chipsFromLegacy({filters: {locations: [botswana, indonesia]}})
+    ).toEqual([
+      {
+        kind: 'term',
+        facet: 'locations',
+        terms: [
+          {id: botswana, name: 'Botswana', excluded: []},
+          {id: indonesia, name: 'Indonesia', excluded: []},
+        ],
+        match: 'all',
+        join: 'and',
+        negated: false,
+      },
+    ]);
+  });
+});
+
+describe('an address shared before 2026-12-09', () => {
+  // Its chips hold one term each, as the chips did then. They are read as
+  // chips holding that one term, so the link keeps finding what it found.
+  it('is read as chips of one term each', () => {
+    const botswana = 'Africa|Sub-Saharan Africa|Southern Africa|Botswana';
+    const before = [
+      {
+        kind: 'term',
+        facet: 'locations',
+        id: botswana,
+        name: 'Botswana',
+        excluded: [
+          {id: `${botswana}|Kalahari Desert`, name: 'Kalahari Desert'},
+        ],
+        join: 'and',
+        negated: false,
+      },
+      {kind: 'text', text: 'hoed', join: 'or', negated: false},
+    ];
+    expect(chipsFromParam(chipsToParam(before as never))).toEqual([
+      {
+        kind: 'term',
+        facet: 'locations',
+        terms: [
+          {
+            id: botswana,
+            name: 'Botswana',
+            excluded: [
+              {id: `${botswana}|Kalahari Desert`, name: 'Kalahari Desert'},
+            ],
+          },
+        ],
+        match: 'any',
+        join: 'and',
+        negated: false,
+      },
+      {kind: 'text', text: 'hoed', join: 'or', negated: false},
+    ]);
+  });
+});
+
+describe('one chip per facet (decided by the owner on 2026-12-09)', () => {
+  const suriname: ChipTerm = {
+    id: 'Americas|Latin America and the Caribbean|South America|Suriname',
+    name: 'Suriname',
+  };
+  const paramaribo: ChipTerm = {
+    id: `${suriname.id}|Distrikt Paramaribo`,
+    name: 'Distrikt Paramaribo',
+  };
+  const indonesia: ChipTerm = {
+    id: 'Asia|South-eastern Asia|Indonesia',
+    name: 'Indonesia',
+  };
+  const chip = (
+    entries: {term: ChipTerm; excluded?: ChipTerm[]}[],
+    options: {
+      match?: 'any' | 'all';
+      join?: 'and' | 'or';
+      negated?: boolean;
+      facet?: ChipFacet;
+    } = {}
+  ): Chip => ({
+    kind: 'term',
+    facet: options.facet ?? 'locations',
+    terms: entries.map(({term, excluded = []}) => ({...term, excluded})),
+    match: options.match ?? 'any',
+    join: options.join ?? 'and',
+    negated: options.negated ?? false,
+  });
+
+  it.each([
+    ['materials', 'all'],
+    ['subjects', 'all'],
+    ['locations', 'any'],
+    ['placesDepicted', 'any'],
+    ['cultures', 'any'],
+    ['types', 'any'],
+    ['publishers', 'any'],
+    ['centuries', 'any'],
+    ['decades', 'any'],
+    ['datePrecision', 'any'],
+    ['dateOpenness', 'any'],
+    ['creators', 'any'],
+  ])('%s starts as "%s of these"', (facet, match) => {
+    expect(defaultMatch(facet as ChipFacet)).toBe(match);
+  });
+
+  it('a term of a facet that has a chip goes into it', () => {
+    expect(
+      mergeChips(
+        [chip([{term: suriname}]), text('hoed')],
+        [chip([{term: indonesia}])]
+      )
+    ).toEqual([chip([{term: suriname}, {term: indonesia}]), text('hoed')]);
+  });
+
+  it('added with OR, the chip becomes "one of these"', () => {
+    expect(
+      mergeChips(
+        [chip([{term: suriname}], {match: 'all'})],
+        [chip([{term: indonesia}], {join: 'or'})]
+      )
+    ).toEqual([chip([{term: suriname}, {term: indonesia}], {match: 'any'})]);
+  });
+
+  it('added with AND, the chip keeps its inner join', () => {
+    expect(
+      mergeChips([chip([{term: suriname}])], [chip([{term: indonesia}])])
+    ).toEqual([chip([{term: suriname}, {term: indonesia}], {match: 'any'})]);
+  });
+
+  it('a term above one in the chip takes it in', () => {
+    expect(
+      mergeChips([chip([{term: paramaribo}])], [chip([{term: suriname}])])
+    ).toEqual([chip([{term: suriname}])]);
+  });
+
+  it('a term the chip already covers changes nothing', () => {
+    expect(
+      mergeChips([chip([{term: suriname}])], [chip([{term: paramaribo}])])
+    ).toEqual([chip([{term: suriname}])]);
+  });
+
+  it('a term the chip leaves out is taken back in', () => {
+    expect(
+      mergeChips(
+        [chip([{term: suriname, excluded: [paramaribo]}])],
+        [chip([{term: paramaribo}])]
+      )
+    ).toEqual([chip([{term: suriname}])]);
+  });
+
+  it('"is not" for a term under one in the chip leaves it out', () => {
+    expect(
+      mergeChips(
+        [chip([{term: suriname}])],
+        [chip([{term: paramaribo}], {negated: true})]
+      )
+    ).toEqual([chip([{term: suriname, excluded: [paramaribo]}])]);
+  });
+
+  it('"is not" for another term is a chip of its own', () => {
+    expect(
+      mergeChips(
+        [chip([{term: suriname}])],
+        [chip([{term: indonesia}], {negated: true})]
+      )
+    ).toEqual([
+      chip([{term: suriname}]),
+      chip([{term: indonesia}], {negated: true}),
+    ]);
+  });
+
+  it('text and dates are added at the end, never merged', () => {
+    expect(mergeChips([text('hoed')], [text('pijl', 'or')])).toEqual([
+      text('hoed'),
+      text('pijl', 'or'),
     ]);
   });
 });

@@ -640,6 +640,13 @@
     "openDates": "Open dateringen meetellen, zoals “voor 1887”",
     "uncertainDates": "Onzekere (?) en geschatte (~) dateringen meetellen",
     "help": "Hulp bij zoeken",
-    "helpTitle": "Zoeken in de collectie"
+    "helpTitle": "Zoeken in de collectie",
+    "termWithout": "{name} (zonder {excluded})",
+    "matchAnyWord": "of",
+    "matchAllWord": "en",
+    "matchLabel": "De termen van deze chip",
+    "matchAny": "een van deze",
+    "matchAll": "al deze",
+    "removeTerm": "{name} verwijderen"
   }
 }

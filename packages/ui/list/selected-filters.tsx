@@ -5,6 +5,7 @@ import {Badge, BadgeAction, BadgeIcon} from '../badge';
 import {useListStore, Type as SearchParamType} from '@p-322/list-store';
 import {SearchResultFilter} from './definitions';
 import {useMemo} from 'react';
+import {useFacetTicks} from './facet-ticks';
 import {MagnifyingGlassIcon, TagIcon} from '@heroicons/react/24/solid';
 
 interface SelectedFiltersForKeyProps {
@@ -70,6 +71,17 @@ export function SelectedFiltersForKey({
     selectedFilter,
     selectedFilters,
   ]);
+
+  // Where the app keeps the search in chips, the window lists the chips.
+  const fromApp = useFacetTicks()?.selected(filterKey);
+  if (fromApp !== undefined) {
+    return fromApp.map(({label, remove, key}) => (
+      <Badge key={key} testId="selectedFilter">
+        {label}
+        <BadgeAction onClick={remove} />
+      </Badge>
+    ));
+  }
 
   return badges.map(({label, action, key}) => (
     <Badge key={key} testId="selectedFilter">
