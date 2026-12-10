@@ -56,7 +56,8 @@ export function FacetTitle() {
 interface FacetCheckBoxProps {
   name: string | number | undefined;
   id: string | number;
-  count: number;
+  // Left out for a value the results hold no objects of.
+  count?: number;
   filterKey: string;
   // The sidebar is a narrow column, so a long term is clipped there. A modal
   // has the width to show it whole, and clipping a term the user opened the
@@ -152,12 +153,14 @@ export function FacetCheckBox({
           {name}
         </div>
       </div>
-      <div
-        className="text-sm text-neutral-600"
-        aria-label={t('accessibilityFacetCount', {count})}
-      >
-        {count}
-      </div>
+      {count !== undefined && (
+        <div
+          className="text-sm text-neutral-600"
+          aria-label={t('accessibilityFacetCount', {count})}
+        >
+          {count}
+        </div>
+      )}
     </label>
   );
 }

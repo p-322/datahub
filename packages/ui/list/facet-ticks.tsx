@@ -23,6 +23,9 @@ export interface FacetTicks {
   tickState: (filterKey: string, id: string) => TickState | undefined;
   // What the "Selected filters" of a facet's window lists.
   selected: (filterKey: string) => SelectedBadge[] | undefined;
+  // Values the tree keeps although the results hold none of their objects:
+  // the terms left out of the search, so they can be ticked again.
+  kept: (filterKey: string) => string[];
 }
 
 const FacetTicksContext = createContext<FacetTicks | null>(null);

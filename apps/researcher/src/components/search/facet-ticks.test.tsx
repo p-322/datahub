@@ -78,7 +78,7 @@ function Seed({chips}: {chips: Chip[]}) {
 
 afterEach(cleanup);
 
-async function show(chips: Chip[]) {
+async function show(chips: Chip[], inResults: string[] = chains) {
   const result = render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <ChipsListProvider
@@ -91,7 +91,7 @@ async function show(chips: Chip[]) {
           <TreeFacet
             title="Place made"
             filterKey="locations"
-            filters={chains.map(id => ({id, name: id, totalCount: 10}))}
+            filters={inResults.map(id => ({id, name: id, totalCount: 10}))}
           />
         </ChipFacetTicks>
       </ChipsListProvider>
@@ -186,6 +186,45 @@ describe('the facet tree', () => {
         ],
       },
     ]);
+  });
+});
+
+// Reported by the owner on 2026-12-10: a term left out of a chip vanished
+// from the tree, because the results no longer hold its objects and the
+// tree is built from the counts over the results. The tree keeps it.
+describe('a term the results no longer hold', () => {
+  const without = (...gone: string[]) => chains.filter(c => !gone.includes(c));
+
+  it('left out of a chip, stays in the tree, unticked and without a count', async () => {
+    const root = await show(
+      [place(suriname, {excluded: [paramaribo]})],
+      without(paramaribo.id)
+    );
+    expect(tickOf(root, paramaribo)).toEqual({
+      tick: 'excluded',
+      checked: false,
+    });
+    const row = boxes(root, paramaribo).pop()!.closest('label')!;
+    expect(row.textContent).not.toMatch(/\d/);
+  });
+
+  it('of an "is not" chip, stays in the tree, struck through', async () => {
+    const root = await show(
+      [place(indonesia, {negated: true})],
+      without(indonesia.id)
+    );
+    expect(tickOf(root, indonesia)).toEqual({tick: 'struck', checked: false});
+  });
+
+  it('ticking it again takes it back into the chip', async () => {
+    const root = await show(
+      [place(suriname, {excluded: [paramaribo]})],
+      without(paramaribo.id)
+    );
+    await act(async () => {
+      fireEvent.click(boxes(root, paramaribo).pop()!);
+    });
+    expect(chipsFromParam(currentQ() as string)).toEqual([place(suriname)]);
   });
 });
 

@@ -135,6 +135,16 @@ export function ChipFacetTicks({children}: {children: ReactNode}) {
                 : []
             )
           : undefined,
+      kept: filterKey =>
+        isChipFacet(filterKey)
+          ? chips.flatMap(chip =>
+              chip.kind === 'term' && chip.facet === filterKey
+                ? chip.negated
+                  ? chip.terms.map(entry => entry.id)
+                  : chip.terms.flatMap(entry => entry.excluded.map(e => e.id))
+                : []
+            )
+          : [],
     }),
     [chips, onChipsChange, t, tf]
   );

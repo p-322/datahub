@@ -218,6 +218,39 @@ describe('an opened chip', () => {
   });
 });
 
+// Reported by the owner on 2026-12-10: an opened chip did not close.
+describe('closing an opened chip', () => {
+  const panelShown = () => screen.queryByRole('button', {name: 'is not'});
+
+  it('a click outside it closes it', async () => {
+    show([place(), text('hoed')]);
+    await open(0);
+    expect(panelShown()).not.toBeNull();
+    await act(async () => {
+      fireEvent.mouseDown(document.body);
+    });
+    expect(panelShown()).toBeNull();
+  });
+
+  it('a click inside it leaves it open', async () => {
+    show([place(), text('hoed')]);
+    await open(0);
+    await act(async () => {
+      fireEvent.mouseDown(screen.getByText('Includes the terms below it:'));
+    });
+    expect(panelShown()).not.toBeNull();
+  });
+
+  it('Escape closes it', async () => {
+    show([place(), text('hoed')]);
+    await open(0);
+    await act(async () => {
+      fireEvent.keyDown(document, {key: 'Escape'});
+    });
+    expect(panelShown()).toBeNull();
+  });
+});
+
 describe('an opened term chip', () => {
   it('lists the terms below it, ticked, with their counts', async () => {
     show([place()]);

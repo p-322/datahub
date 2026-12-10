@@ -14,7 +14,7 @@ import {
   moveChip,
 } from '@p-322/api/src/search-chips/chips';
 import {useTranslations} from 'next-intl';
-import {DragEvent, useEffect, useState} from 'react';
+import {DragEvent, useEffect, useRef, useState} from 'react';
 
 export interface ChipRowProps {
   chips: Chip[];
@@ -140,6 +140,25 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
   const tf = useTranslations('Filters') as unknown as T;
   const [open, setOpen] = useState<number | undefined>();
   const [dragged, setDragged] = useState<number | undefined>();
+  const opened = useRef<HTMLDivElement>(null);
+
+  // An opened chip closes on a click anywhere outside it, or on Escape
+  // (reported by the owner on 2026-12-10).
+  useEffect(() => {
+    if (open === undefined) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (!opened.current?.contains(e.target as Node)) setOpen(undefined);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(undefined);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   if (chips.length === 0) return null;
 
@@ -239,6 +258,7 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
           return (
             <div
               key={index}
+              ref={open === index ? opened : undefined}
               className="relative"
               draggable
               onDragStart={() => setDragged(index)}

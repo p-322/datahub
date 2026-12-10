@@ -10,6 +10,7 @@ import {
   ChevronDownIcon,
 } from '@heroicons/react/24/solid';
 import {SelectedFiltersForKey} from './selected-filters';
+import {useFacetTicks} from './facet-ticks';
 import {useTranslations} from 'next-intl';
 import {
   buildTree,
@@ -44,9 +45,11 @@ interface RowProps {
   filterKey: string;
   expanded: Set<string>;
   toggle: (id: string) => void;
+  // Values kept in the tree that the results hold no objects of: no count.
+  uncounted: Set<string>;
 }
 
-function Row({node, filterKey, expanded, toggle}: RowProps) {
+function Row({node, filterKey, expanded, toggle, uncounted}: RowProps) {
   const t = useTranslations('Filters');
   const hasChildren = node.children.length > 0;
   const isOpen = expanded.has(node.id);
@@ -82,7 +85,7 @@ function Row({node, filterKey, expanded, toggle}: RowProps) {
             filterKey={filterKey}
             name={node.name}
             id={node.id}
-            count={node.totalCount}
+            count={uncounted.has(node.id) ? undefined : node.totalCount}
             clipName={false}
           />
         </div>
@@ -96,6 +99,7 @@ function Row({node, filterKey, expanded, toggle}: RowProps) {
               filterKey={filterKey}
               expanded={expanded}
               toggle={toggle}
+              uncounted={uncounted}
             />
           ))}
         </ul>
@@ -114,7 +118,28 @@ function ExpandedTree({filterKey, filters}: ExpandedTreeProps) {
   const [search, setSearch] = useState('');
   const [opened, setOpened] = useState<Set<string>>(new Set());
 
-  const roots = useMemo(() => buildTree(filters), [filters]);
+  // A term left out of the search has no objects in the results, so the
+  // facet does not list it; the tree keeps it, with the terms above it, so
+  // it can be ticked again (reported by the owner on 2026-12-10).
+  const keptKey = (useFacetTicks()?.kept(filterKey) ?? []).join('\n');
+  const {roots, uncounted} = useMemo(() => {
+    const listed = new Set(filters.map(f => String(f.id)));
+    const added: string[] = [];
+    for (const id of keptKey === '' ? [] : keptKey.split('\n')) {
+      const links = id.split(pathSeparator);
+      for (let i = 1; i <= links.length; i++) {
+        const chain = links.slice(0, i).join(pathSeparator);
+        if (!listed.has(chain)) {
+          listed.add(chain);
+          added.push(chain);
+        }
+      }
+    }
+    return {
+      roots: buildTree([...filters, ...added.map(id => ({id, totalCount: 0}))]),
+      uncounted: new Set(added),
+    };
+  }, [filters, keptKey]);
   const shown = useMemo(() => filterTree(roots, search), [roots, search]);
 
   // A search that leaves its matches collapsed behind their ancestors hides
@@ -160,6 +185,7 @@ function ExpandedTree({filterKey, filters}: ExpandedTreeProps) {
                 filterKey={filterKey}
                 expanded={expanded}
                 toggle={toggle}
+                uncounted={uncounted}
               />
             ))}
           </ul>
