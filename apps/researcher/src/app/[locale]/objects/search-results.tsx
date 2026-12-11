@@ -1,11 +1,7 @@
 import heritageObjects from '@/lib/heritage-objects-instance';
 import {getTranslations, getLocale} from 'next-intl/server';
 import HeritageObjectList from './heritage-object-list';
-import {
-  SortByUserOption,
-  defaultSortByUserOption,
-  sortMapping,
-} from './sort-mapping';
+import {defaultSortByUserOption, sortMapping} from './sort-mapping';
 import {
   defaultLimit,
   FacetSortBy,
@@ -28,14 +24,15 @@ import {
   SearchableMultiSelectFacet,
   TreeFacet,
   Paginator,
-  OrderSelector,
 } from '@p-322/ui/list';
 import {SmallScreenSubMenu, SubMenuButton, SubMenuDialog} from '@p-322/ui';
 import {AdjustmentsHorizontalIcon} from '@heroicons/react/20/solid';
 import {ElementType} from 'react';
 import {ListStoreUpdater} from '@/components/list-store-updater';
 import {LocaleEnum} from '@/definitions';
-import SettingsMenu from './settings-menu';
+import {ResultsHeading} from '@/components/results/heading';
+import {ResultsOverview} from '@/components/results/overview';
+import {ConnectedSortMenu, ConnectedViewMenu} from '@/components/results/menus';
 import {
   ConnectedChipRow,
   ChipFacetTicks,
@@ -337,37 +334,39 @@ export default async function SearchResults({searchParams = {}}: Props) {
                 />
               </SubMenuDialog>
             </SmallScreenSubMenu>
-            <ConnectedChipRow
-              facetBuckets={Object.fromEntries(
-                chipFacets.map((facet: ChipFacet) => [
-                  facet,
-                  (searchResult.filters[facet] ?? []).map(f => ({
-                    id: String(f.id),
-                    count: f.totalCount,
-                  })),
-                ])
-              )}
-            />
-            <div className="flex flex-col lg:flex-row lg:justify-between lg:items-end mt-4">
-              <h2 className="text-xl" tabIndex={0}>
-                {t('title', {totalDatasets: searchResult.totalCount})}
-              </h2>
-              <div className="flex flex-col sm:flex-row justify-end gap-4 relative flex-wrap">
+            {/* Three bands above the results (decided by the owner on
+                2026-12-11; canvas screens 9 to 12): the tools, the search,
+                the overview. */}
+            <div className="flex flex-col gap-3.5 mt-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-auto sm:mr-auto">
+                  <ResultsHeading
+                    total={searchResult.totalCount}
+                    hasSearch={chips.length > 0}
+                  />
+                </div>
                 {/* <SettingsButton>{t('addObjectsToList')}</SettingsButton> */}
-                <DownloadMenu
-                  total={searchResult.totalCount}
-                  query={downloadQuery(searchParams)}
-                />
-                <SettingsMenu />
-                <OrderSelector
-                  values={[
-                    SortByUserOption.DateCreatedDesc,
-                    SortByUserOption.DateCreatedAsc,
-                    SortByUserOption.NameDesc,
-                    SortByUserOption.NameAsc,
-                  ]}
-                />
+                <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+                  <ConnectedSortMenu />
+                  <ConnectedViewMenu />
+                  <DownloadMenu
+                    total={searchResult.totalCount}
+                    query={downloadQuery(searchParams)}
+                  />
+                </div>
               </div>
+              <ConnectedChipRow
+                facetBuckets={Object.fromEntries(
+                  chipFacets.map((facet: ChipFacet) => [
+                    facet,
+                    (searchResult.filters[facet] ?? []).map(f => ({
+                      id: String(f.id),
+                      count: f.totalCount,
+                    })),
+                  ])
+                )}
+              />
+              <ResultsOverview hasSearch={chips.length > 0} cards={[]} />
             </div>
             <HeritageObjectList
               heritageObjects={searchResult.heritageObjects}

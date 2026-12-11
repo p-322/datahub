@@ -1,15 +1,35 @@
 'use client';
 
 // "Download" with a pulldown for the format (decided by the owner on
-// 2026-12-11), by the result count. Each choice is a link to the download
-// of the current search; above 10,000 objects the button is disabled and
-// says why.
+// 2026-12-11), in the style of the other menus of the results (canvas
+// screen 11). Each choice is a link to the download of the current search.
+// Above 10,000 objects the menu still opens, with the reason at its top and
+// the formats greyed out (screen 10, B).
 import {useLocale, useTranslations} from 'next-intl';
-import {useEffect, useRef, useState} from 'react';
-import {ChevronDownIcon} from '@heroicons/react/20/solid';
+import {
+  ArrowDownTrayIcon,
+  InformationCircleIcon,
+} from '@heroicons/react/20/solid';
 import {downloadMax} from '@/lib/download-limit';
+import {ToolbarMenu, menuHeadingClass} from '@/components/results/toolbar-menu';
 
-const formats = ['csv', 'xlsx', 'json'] as const;
+const formats = [
+  {
+    format: 'csv',
+    mark: 'CSV',
+    markClass: 'bg-white border-neutral-300 text-ink-800',
+  },
+  {
+    format: 'xlsx',
+    mark: 'XLSX',
+    markClass: 'bg-green-50 border-green-300 text-green-900',
+  },
+  {
+    format: 'json',
+    mark: '{ }',
+    markClass: 'bg-neutral-100 border-neutral-300 text-ink-800',
+  },
+] as const;
 
 export function DownloadMenu({
   total,
@@ -21,67 +41,80 @@ export function DownloadMenu({
 }) {
   const t = useTranslations('Download');
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
   const tooMany = total > downloadMax;
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!menu.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
-
   const href = (format: string) =>
     `/${locale}/objects/download?${query ? `${query}&` : ''}format=${format}`;
 
   return (
-    <div ref={menu} className="relative flex flex-col items-end">
-      <button
-        type="button"
-        disabled={tooMany}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {t('button')}
-        <ChevronDownIcon className="w-4 h-4" aria-hidden="true" />
-      </button>
-      {tooMany && (
-        <p className="text-xs text-neutral-600 mt-1 max-w-xs text-right">
-          {t('tooMany', {count: total})}
-        </p>
-      )}
-      {open && (
-        <ul
-          role="menu"
-          className="absolute top-full right-0 z-20 mt-1 w-32 rounded-md border border-gray-300 bg-white py-1 shadow-lg text-sm"
-        >
-          {formats.map(format => (
-            <li key={format} role="none">
+    <ToolbarMenu
+      label={t('button')}
+      icon={<ArrowDownTrayIcon className="w-4 h-4" aria-hidden="true" />}
+      width="w-80"
+    >
+      {close =>
+        tooMany ? (
+          <>
+            <div className="m-0.5 mb-1.5 flex gap-2.5 rounded-md bg-amber-50 px-2.5 py-2 text-xs leading-relaxed text-amber-900">
+              <InformationCircleIcon
+                className="mt-0.5 w-4 h-4 shrink-0"
+                aria-hidden="true"
+              />
+              {t('tooMany', {count: total})}
+            </div>
+            {formats.map(({format, mark, markClass}) => (
+              <div
+                key={format}
+                aria-disabled="true"
+                className="flex items-center gap-3 px-2.5 py-1.5 opacity-50"
+              >
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[9px] font-bold ${markClass}`}
+                  aria-hidden="true"
+                >
+                  {mark}
+                </span>
+                <span className="text-sm font-semibold text-ink-800">
+                  {t(`formats.${format}`)}
+                </span>
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            <div className={menuHeadingClass}>
+              {t('heading', {count: total})}
+            </div>
+            {formats.map(({format, mark, markClass}) => (
               <a
+                key={format}
                 role="menuitem"
                 href={href(format)}
                 download
-                onClick={() => setOpen(false)}
-                className="block px-3 py-1 hover:bg-gray-100"
+                onClick={close}
+                className="flex items-center gap-3 rounded-md px-2.5 py-2 no-underline hover:bg-sky-50"
               >
-                {t(`formats.${format}`)}
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-[9px] font-bold ${markClass}`}
+                  aria-hidden="true"
+                >
+                  {mark}
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-sm font-semibold text-ink-800">
+                    {t(`formats.${format}`)}
+                  </span>
+                  <span className="text-xs text-neutral-600">
+                    {t(`describe.${format}`)}
+                  </span>
+                </span>
               </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+            ))}
+            <p className="mx-1 mt-1.5 border-t border-neutral-200 px-1.5 pt-2 pb-1 text-xs leading-relaxed text-neutral-600">
+              {t('about')}
+            </p>
+          </>
+        )
+      }
+    </ToolbarMenu>
   );
 }

@@ -174,9 +174,13 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
   }
 
   return (
-    <div className="flex flex-row items-center gap-2 mb-6 py-6 flex-wrap">
-      <span className="text-sm text-neutral-500">{t('searchingFor')}</span>
-      <div className="grow flex flex-row items-center gap-2 flex-wrap">
+    // Band 2 of the results page (decided by the owner on 2026-12-11; canvas
+    // screen 9): the chips on a quiet panel, "clear" as a link at its end.
+    <div className="flex flex-row items-start gap-3 rounded-lg bg-neutral-100 px-3 py-2.5">
+      <span className="shrink-0 text-sm leading-8 text-neutral-600">
+        {t('searchingFor')}
+      </span>
+      <div className="grow flex flex-row items-center gap-1.5 flex-wrap">
         {chips.map((chip, index) => {
           const label = chipLabel(chip, t, tf);
           const join =
@@ -202,7 +206,7 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
             >
               <span
                 data-testid="chip"
-                className={`inline-flex items-center gap-1 rounded px-2 py-1 text-sm cursor-grab ${
+                className={`inline-flex items-center gap-1 h-8 rounded-md px-2 text-sm cursor-grab ${
                   chip.kind === 'text'
                     ? 'bg-white border border-neutral-400'
                     : 'bg-accent-100 border border-accent-300'
@@ -242,7 +246,7 @@ export function ChipRow({chips, onChipsChange, narrower}: ChipRowProps) {
       </div>
       <button
         type="button"
-        className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-2 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50"
+        className="shrink-0 inline-flex items-center gap-1 h-8 px-1 text-sm font-medium text-sky-800 underline hover:text-ink-800"
         onClick={() => {
           setOpen(undefined);
           onChipsChange([]);

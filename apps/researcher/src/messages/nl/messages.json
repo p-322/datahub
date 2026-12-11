@@ -770,6 +770,49 @@
       "historicalEvent": "Historische gebeurtenis",
       "destruction": "Vernietiging",
       "activity": "Activiteit"
+    },
+    "heading": "{count, number} objecten downloaden",
+    "about": "Een zip met een leesmij. Zonder bijdragen van gemeenschappen en zonder afbeeldingen.",
+    "describe": {
+      "csv": "De standaard, voor elk programma",
+      "xlsx": "Nummers en data blijven zoals ze zijn",
+      "json": "De herkomst genest per object"
+    }
+  },
+  "Results": {
+    "count": "{count, plural, one {# resultaat} other {# resultaten}}",
+    "all": "Alle objecten",
+    "sort": {
+      "title": "Sorteren op",
+      "dateCreated": "Datum gemaakt",
+      "name": "Naam",
+      "newest": "Nieuwste eerst",
+      "oldest": "Oudste eerst",
+      "aToZ": "A tot Z",
+      "zToA": "Z tot A",
+      "current": {
+        "dateCreatedDesc": "Datum gemaakt, nieuwste eerst",
+        "dateCreatedAsc": "Datum gemaakt, oudste eerst",
+        "nameAsc": "Naam, A tot Z",
+        "nameDesc": "Naam, Z tot A"
+      }
+    },
+    "view": {
+      "button": "Weergave",
+      "layout": "Resultaatweergave",
+      "grid": "Raster",
+      "list": "Lijst",
+      "perPage": "Aantal resultaten per pagina",
+      "images": "Afbeeldingen",
+      "none": "Geen afbeeldingen",
+      "small": "Kleinere afbeeldingen",
+      "large": "Grotere afbeeldingen"
+    },
+    "overview": {
+      "title": "Overzicht van deze resultaten",
+      "whole": "Overzicht van de hele collectie",
+      "hide": "Verbergen",
+      "show": "Tonen"
     }
   }
 }

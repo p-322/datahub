@@ -151,7 +151,7 @@ export function SearchBox({
           <ModalButton
             id="search-help"
             type="button"
-            className="text-sm font-medium text-ink-800 border-2 border-accent-500 rounded-full px-3 py-0.5 hover:bg-accent-100"
+            className="text-sm font-medium text-sky-800 underline hover:text-ink-800"
           >
             {t('help')}
           </ModalButton>

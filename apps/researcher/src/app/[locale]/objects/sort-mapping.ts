@@ -1,13 +1,8 @@
 import {SortBy as SortBySearchOption, SortOrder} from '@p-322/api';
 
-export enum SortByUserOption {
-  DateCreatedDesc = 'dateCreatedDesc',
-  DateCreatedAsc = 'dateCreatedAsc',
-  NameAsc = 'nameAsc',
-  NameDesc = 'nameDesc',
-}
+import {SortByUserOption} from './sort-options';
 
-export const defaultSortByUserOption = SortByUserOption.DateCreatedDesc;
+export {SortByUserOption, defaultSortByUserOption} from './sort-options';
 
 export const sortMapping = {
   [SortByUserOption.DateCreatedDesc]: {

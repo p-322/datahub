@@ -27,13 +27,17 @@ export default function HeritageObjectList({
     if (view === 'grid') {
       return (
         <div className="columns-2 gap-6 lg:columns-3 xl:columns-4 2xl:columns-5 mt-6 *:break-inside-avoid relative">
+          {/* The space below a card is the padding of its wrapper, not a
+              margin: a bottom margin can carry over a column break and push
+              the next column down (reported by the owner on 2026-12-11). */}
           {heritageObjects.map(heritageObject => (
-            <HeritageObjectCard
-              key={heritageObject.id}
-              heritageObject={heritageObject}
-              imageFetchMode={imageFetchMode!}
-              listSettingsLoaded={isInitialized}
-            />
+            <div key={heritageObject.id} className="pb-6">
+              <HeritageObjectCard
+                heritageObject={heritageObject}
+                imageFetchMode={imageFetchMode!}
+                listSettingsLoaded={isInitialized}
+              />
+            </div>
           ))}
           <LoadingOverlay loading={loading} />
         </div>

@@ -770,6 +770,49 @@
       "historicalEvent": "Historical event",
       "destruction": "Destruction",
       "activity": "Activity"
+    },
+    "heading": "Download {count, number} objects",
+    "about": "A zip with a read-me. Without community contributions and without images.",
+    "describe": {
+      "csv": "The standard, for any program",
+      "xlsx": "Numbers and dates stay as written",
+      "json": "Provenance nested per object"
+    }
+  },
+  "Results": {
+    "count": "{count, plural, one {# result} other {# results}}",
+    "all": "All objects",
+    "sort": {
+      "title": "Sort by",
+      "dateCreated": "Date made",
+      "name": "Name",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "aToZ": "A to Z",
+      "zToA": "Z to A",
+      "current": {
+        "dateCreatedDesc": "Date made, newest first",
+        "dateCreatedAsc": "Date made, oldest first",
+        "nameAsc": "Name, A to Z",
+        "nameDesc": "Name, Z to A"
+      }
+    },
+    "view": {
+      "button": "View",
+      "layout": "Results as",
+      "grid": "Grid",
+      "list": "List",
+      "perPage": "Results per page",
+      "images": "Images",
+      "none": "No images",
+      "small": "Smaller images",
+      "large": "Larger images"
+    },
+    "overview": {
+      "title": "Overview of these results",
+      "whole": "Overview of the whole collection",
+      "hide": "Hide",
+      "show": "Show"
     }
   }
 }
