@@ -54,6 +54,12 @@ export class HeritageObjects {
     return this.heritageObjectSearcher.facetValuesUnder(options);
   }
 
+  async documentsForExport(
+    options: Parameters<HeritageObjectSearcher['documentsForExport']>[0]
+  ) {
+    return this.heritageObjectSearcher.documentsForExport(options);
+  }
+
   async search(options?: SearchOptions) {
     return this.heritageObjectSearcher.search(options);
   }

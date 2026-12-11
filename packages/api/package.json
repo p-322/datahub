@@ -25,14 +25,16 @@
     "@smessie/readable-web-to-node-stream": "3.0.3",
     "defu": "6.1.4",
     "edtf": "4.6.0",
+    "exceljs": "4.4.0",
     "fetch-sparql-endpoint": "4.1.0",
+    "fflate": "0.8.4",
     "rdf-object": "1.14.0",
     "zod": "3.22.4"
   },
   "devDependencies": {
+    "@jest/globals": "29.7.0",
     "@p-322/eslint-config": "*",
     "@p-322/ts-config": "*",
-    "@jest/globals": "29.7.0",
     "@rdfjs/types": "1.1.0",
     "@types/n3": "1.16.4",
     "@types/node": "20.12.12",

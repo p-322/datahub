@@ -648,5 +648,128 @@
     "matchAny": "one of these",
     "matchAll": "all of these",
     "removeTerm": "Remove {name}"
+  },
+  "Download": {
+    "button": "Download",
+    "formats": {
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "json": "JSON"
+    },
+    "tooMany": "Narrow your search to 10,000 objects or fewer to download (now {count, number}).",
+    "sheets": {
+      "objects": "Objects",
+      "provenance": "Provenance"
+    },
+    "cutNote": "(full text available in the CSV and JSON downloads)",
+    "columns": {
+      "objects": {
+        "objectId": "Object ID",
+        "inventoryNumber": "Inventory number",
+        "name": "Name",
+        "description": "Description",
+        "types": "Types",
+        "subjects": "Subjects",
+        "materials": "Materials",
+        "techniques": "Techniques",
+        "makers": "Makers",
+        "placesMade": "Places made",
+        "inscriptions": "Inscriptions",
+        "dating": "Dating (EDTF)",
+        "earliestYear": "Earliest year",
+        "latestYear": "Latest year",
+        "museum": "Museum",
+        "objectPage": "Object page",
+        "museumPage": "Museum's page"
+      },
+      "provenance": {
+        "objectId": "Object ID",
+        "inventoryNumber": "Inventory number",
+        "eventType": "Event type",
+        "qualifier": "Qualifier",
+        "eventName": "Event name",
+        "dating": "Dating (EDTF)",
+        "earliestYear": "Earliest year",
+        "latestYear": "Latest year",
+        "transferredFrom": "Transferred from",
+        "transferredTo": "Transferred to",
+        "carriedOutBy": "Carried out by",
+        "place": "Place",
+        "description": "Description",
+        "eventId": "Event ID",
+        "startsAfter": "Starts after",
+        "endsBefore": "Ends before"
+      }
+    },
+    "language": "English",
+    "readme": {
+      "title": "Objects downloaded from {site}",
+      "search": "Search: {search}",
+      "address": "Address of the search: {address}",
+      "made": "Downloaded on: {date}",
+      "count": "Number of objects: {count, plural, one {# object} other {# objects}}",
+      "language": "Language: {language}",
+      "licence": "Licence: the data is published under CC0 1.0, dedicated to the public domain (https://creativecommons.org/publicdomain/zero/1.0/). You may use it without restriction.",
+      "filesTitle": "Files",
+      "files": {
+        "csv": "objects.csv: one row per object.\nprovenance.csv: one row per provenance event, linked to its object by the Object ID.\nBoth files follow the CSV standard (RFC 4180): separated by commas, in UTF-8. A text holding a comma, a double quote or a line break is between double quotes.",
+        "xlsx": "objects.xlsx: two sheets. {objects} has one row per object; {provenance} has one row per provenance event, linked to its object by the Object ID. Every cell is text, so numbers and dates stay as written. A text longer than an Excel cell holds (32,767 characters) is cut; the CSV and JSON downloads hold it in full.",
+        "json": "objects.json: a list of objects, each with its provenance events under \"provenance\". The keys are in English, and the event type is a code: acquisition, production, transferOfCustody, historicalEvent, destruction or activity."
+      },
+      "readingTitle": "Reading the data",
+      "several": "A cell with several values separates them with \" | \".",
+      "dating": "Dating is in the Extended Date/Time Format (EDTF), for example 1887~ (about 1887) or 1850/1900 (between 1850 and 1900). Earliest year and Latest year give its bounds as whole years.",
+      "order": "The provenance events of an object are in no particular order: their order is not settled yet. Use their dating, and Starts after and Ends before where the source gives them.",
+      "leftOut": "Not included: community contributions (Local Contexts notices among them), images and links to images. The object pages show them.",
+      "columnsTitle": "Columns",
+      "explain": {
+        "objects": {
+          "objectId": "The object's identifier in the data. It links the rows of the two tables.",
+          "inventoryNumber": "The museum's inventory number.",
+          "name": "The object's name, as the museum gives it.",
+          "description": "The museum's description of the object.",
+          "types": "What kind of object it is.",
+          "subjects": "What the object shows or is about.",
+          "materials": "What the object is made of.",
+          "techniques": "How the object was made.",
+          "makers": "Who made the object.",
+          "placesMade": "Where the object was made.",
+          "inscriptions": "Text written on the object.",
+          "dating": "When the object was made, in EDTF.",
+          "earliestYear": "The first year the dating allows, as a whole year.",
+          "latestYear": "The last year the dating allows, as a whole year.",
+          "museum": "The museum that holds the object.",
+          "objectPage": "The object's page on this site.",
+          "museumPage": "The object's page on the museum's own site, where the museum gives one."
+        },
+        "provenance": {
+          "objectId": "The object the event belongs to.",
+          "inventoryNumber": "The object's inventory number, repeated so the table can be read on its own.",
+          "eventType": "What kind of event: acquisition, production, transfer of custody, historical event, destruction or activity.",
+          "qualifier": "A closer description of the event, such as purchase or gift.",
+          "eventName": "What the source calls the event.",
+          "dating": "When the event happened, in EDTF.",
+          "earliestYear": "The first year the dating allows, as a whole year.",
+          "latestYear": "The last year the dating allows, as a whole year.",
+          "transferredFrom": "Who the object passed from.",
+          "transferredTo": "Who the object passed to.",
+          "carriedOutBy": "Who carried out the event, where nothing changed hands.",
+          "place": "Where the event happened.",
+          "description": "The source's description of the event.",
+          "eventId": "The event's identifier in the data.",
+          "startsAfter": "The event this one comes after, where the source says so.",
+          "endsBefore": "The event this one comes before, where the source says so."
+        }
+      },
+      "everything": "all objects"
+    },
+    "eventTypes": {
+      "acquisition": "Acquisition",
+      "production": "Production",
+      "transferOfCustody": "Transfer of custody",
+      "historicalEvent": "Historical event",
+      "destruction": "Destruction",
+      "activity": "Activity"
+    }
   }
 }

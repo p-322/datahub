@@ -14,6 +14,7 @@ import {
   moveChip,
 } from '@p-322/api/src/search-chips/chips';
 import {useTranslations} from 'next-intl';
+import {T, chipLabel, termName} from '@/lib/chip-label';
 import {DragEvent, useEffect, useRef, useState} from 'react';
 
 export interface ChipRowProps {
@@ -25,77 +26,6 @@ export interface ChipRowProps {
     facet: ChipFacet,
     termId: string
   ) => {term: ChipTerm; count: number}[];
-}
-
-type T = (key: string, values?: Record<string, string | number>) => string;
-
-function termName(facet: ChipFacet, term: ChipTerm, tf: T) {
-  switch (facet) {
-    case 'centuries': {
-      const year = Number(term.id);
-      const ordinal = Math.floor(Math.abs(year) / 100) + 1;
-      return tf(year < 0 ? 'centuryBeforeCommonEra' : 'century', {
-        century: ordinal,
-      });
-    }
-    case 'decades':
-      return tf('decade', {decade: term.id});
-    case 'datePrecision':
-      return tf(`datePrecisionValue.${term.id}`);
-    case 'dateOpenness':
-      return tf(`dateOpennessValue.${term.id}`);
-    default:
-      return term.name;
-  }
-}
-
-function dateLabel(chip: DateChip, t: T) {
-  if (chip.around !== undefined) {
-    return t('madeAround', {
-      around: chip.around,
-      from: chip.from ?? '',
-      to: chip.to ?? '',
-    });
-  }
-  if (chip.from !== undefined && chip.to !== undefined) {
-    return t('made', {from: chip.from, to: chip.to});
-  }
-  if (chip.to !== undefined) return t('madeBefore', {to: chip.to});
-  return t('madeFrom', {from: chip.from ?? ''});
-}
-
-const excludedNames = (excluded: ChipTerm[]) =>
-  excluded.map(e => e.name).join(', ');
-
-// A term chip in words: "Place made: Botswana, without Kalahari Desert",
-// "Place made: Suriname or Indonesia", "Material: wood and silver".
-export function chipLabel(chip: Chip, t: T, tf: T) {
-  switch (chip.kind) {
-    case 'text':
-      return chip.text;
-    case 'term': {
-      const facet = t(`facet.${chip.facet}`);
-      if (chip.terms.length === 1) {
-        const [only] = chip.terms;
-        const label = `${facet}: ${termName(chip.facet, only, tf)}`;
-        return only.excluded.length === 0
-          ? label
-          : t('without', {label, excluded: excludedNames(only.excluded)});
-      }
-      const word = t(chip.match === 'all' ? 'matchAllWord' : 'matchAnyWord');
-      const names = chip.terms.map(entry => {
-        const name = termName(chip.facet, entry, tf);
-        return entry.excluded.length === 0
-          ? name
-          : t('termWithout', {name, excluded: excludedNames(entry.excluded)});
-      });
-      return `${facet}: ${names.join(` ${word} `)}`;
-    }
-    case 'date':
-      return dateLabel(chip, t);
-    case 'inventoryRange':
-      return t('inventoryRange', {from: chip.from, to: chip.to});
-  }
 }
 
 const segment = (active: boolean) =>

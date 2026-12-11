@@ -43,6 +43,7 @@ import {
 } from '@/components/search/connected';
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
 import {SearchHelp} from '@/components/search/search-help';
+import {DownloadMenu} from '@/components/search/download-menu';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
@@ -208,6 +209,19 @@ async function FacetMenu({filters, selected}: FacetMenuProps) {
   );
 }
 
+// The search in the address, for the download: without the page, the page
+// size or how the results are shown.
+function downloadQuery(searchParams: {[filter: string]: string}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (['offset', 'limit', 'view', 'imageFetchMode'].includes(key)) continue;
+    for (const one of Array.isArray(value) ? value : [value]) {
+      query.append(key, String(one));
+    }
+  }
+  return query.toString();
+}
+
 function hasSelection(value: unknown) {
   return Array.isArray(value) && value.length > 0;
 }
@@ -340,6 +354,10 @@ export default async function SearchResults({searchParams = {}}: Props) {
               </h2>
               <div className="flex flex-col sm:flex-row justify-end gap-4 relative flex-wrap">
                 {/* <SettingsButton>{t('addObjectsToList')}</SettingsButton> */}
+                <DownloadMenu
+                  total={searchResult.totalCount}
+                  query={downloadQuery(searchParams)}
+                />
                 <SettingsMenu />
                 <OrderSelector
                   values={[

@@ -11,6 +11,7 @@ import {
 } from '../definitions';
 import type {HeritageObjectSearchResult} from './definitions';
 import {ElasticClient} from '../elastic-client';
+import type {ObjectDocument} from '../index-documents';
 import {facetFields} from './facet-fields';
 import {Chip, chipsToQuery} from '../search-chips/chips';
 import {
@@ -129,6 +130,13 @@ export type RawBucket = z.infer<typeof rawBucketSchema>;
 
 const rawAggregationSchema = z.object({
   buckets: z.array(rawBucketSchema),
+});
+
+const exportHitsSchema = z.object({
+  hits: z.object({
+    total: z.object({value: z.number()}),
+    hits: z.array(z.object({_source: z.unknown()})),
+  }),
 });
 
 const rawSearchResponseSchema = z.object({
@@ -377,6 +385,45 @@ export class HeritageObjectSearcher {
       key: String(b.key),
       doc_count: b.doc_count,
     }));
+  }
+
+  // The documents of a search, for the download (spec agreed with the owner
+  // on 2026-12-11): the same query and order as the results page, without
+  // its facets. First the count; the documents only when there are no more
+  // than max, in one request (10,000 is Elasticsearch's own window).
+  async documentsForExport(
+    options: SearchOptions & {max: number}
+  ): Promise<{total: number; documents: ObjectDocument[] | undefined}> {
+    const {max, ...rest} = options;
+    const opts = searchOptionsSchema.parse(rest);
+    const {query, sort} = this.buildRequest(opts);
+
+    const counted = exportHitsSchema.parse(
+      await this.client.search<unknown>({
+        track_total_hits: true,
+        size: 0,
+        query,
+      })
+    );
+    const total = counted.hits.total.value;
+    if (total > max) return {total, documents: undefined};
+    if (total === 0) return {total, documents: []};
+
+    const fetched = exportHitsSchema.parse(
+      await this.client.search<unknown>({
+        track_total_hits: true,
+        size: total,
+        sort,
+        _source: ['id', 'object', 'organization', 'events'],
+        query,
+      })
+    );
+    return {
+      total,
+      documents: fetched.hits.hits.map(hit =>
+        objectDocumentSchema.parse(hit._source)
+      ),
+    };
   }
 
   async search(options?: SearchOptions) {

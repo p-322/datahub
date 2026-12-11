@@ -648,5 +648,128 @@
     "matchAny": "een van deze",
     "matchAll": "al deze",
     "removeTerm": "{name} verwijderen"
+  },
+  "Download": {
+    "button": "Downloaden",
+    "formats": {
+      "csv": "CSV",
+      "xlsx": "Excel",
+      "json": "JSON"
+    },
+    "tooMany": "Verfijn je zoekopdracht tot 10.000 objecten of minder om te downloaden (nu {count, number}).",
+    "sheets": {
+      "objects": "Objecten",
+      "provenance": "Herkomst"
+    },
+    "cutNote": "(volledige tekst in de CSV- en JSON-download)",
+    "columns": {
+      "objects": {
+        "objectId": "Object-ID",
+        "inventoryNumber": "Inventarisnummer",
+        "name": "Naam",
+        "description": "Beschrijving",
+        "types": "Typen",
+        "subjects": "Onderwerpen",
+        "materials": "Materialen",
+        "techniques": "Technieken",
+        "makers": "Makers",
+        "placesMade": "Plaatsen van vervaardiging",
+        "inscriptions": "Opschriften",
+        "dating": "Datering (EDTF)",
+        "earliestYear": "Vroegste jaar",
+        "latestYear": "Laatste jaar",
+        "museum": "Museum",
+        "objectPage": "Objectpagina",
+        "museumPage": "Pagina bij het museum"
+      },
+      "provenance": {
+        "objectId": "Object-ID",
+        "inventoryNumber": "Inventarisnummer",
+        "eventType": "Soort gebeurtenis",
+        "qualifier": "Nadere typering",
+        "eventName": "Naam van de gebeurtenis",
+        "dating": "Datering (EDTF)",
+        "earliestYear": "Vroegste jaar",
+        "latestYear": "Laatste jaar",
+        "transferredFrom": "Overgedragen door",
+        "transferredTo": "Overgedragen aan",
+        "carriedOutBy": "Uitgevoerd door",
+        "place": "Plaats",
+        "description": "Beschrijving",
+        "eventId": "Gebeurtenis-ID",
+        "startsAfter": "Begint na",
+        "endsBefore": "Eindigt voor"
+      }
+    },
+    "language": "Nederlands",
+    "readme": {
+      "title": "Objecten gedownload van {site}",
+      "search": "Zoekopdracht: {search}",
+      "address": "Adres van de zoekopdracht: {address}",
+      "made": "Gedownload op: {date}",
+      "count": "Aantal objecten: {count, plural, one {# object} other {# objecten}}",
+      "language": "Taal: {language}",
+      "licence": "Licentie: de data is gepubliceerd onder CC0 1.0, vrijgegeven in het publieke domein (https://creativecommons.org/publicdomain/zero/1.0/deed.nl). Je mag haar zonder beperking gebruiken.",
+      "filesTitle": "Bestanden",
+      "files": {
+        "csv": "objects.csv: één rij per object.\nprovenance.csv: één rij per herkomstgebeurtenis, gekoppeld aan het object via het Object-ID.\nBeide bestanden volgen de CSV-standaard (RFC 4180): gescheiden door komma's, in UTF-8. Een tekst met een komma, een dubbel aanhalingsteken of een regeleinde staat tussen dubbele aanhalingstekens.",
+        "xlsx": "objects.xlsx: twee werkbladen. {objects} heeft één rij per object; {provenance} heeft één rij per herkomstgebeurtenis, gekoppeld aan het object via het Object-ID. Elke cel is tekst, zodat nummers en data blijven zoals ze geschreven zijn. Een tekst die langer is dan een Excel-cel bevat (32.767 tekens) is afgekapt; de CSV- en JSON-download bevatten hem volledig.",
+        "json": "objects.json: een lijst van objecten, elk met de herkomstgebeurtenissen onder \"provenance\". De sleutels zijn Engels, en de soort gebeurtenis is een code: acquisition, production, transferOfCustody, historicalEvent, destruction of activity."
+      },
+      "readingTitle": "De data lezen",
+      "several": "Een cel met meerdere waarden scheidt ze met \" | \".",
+      "dating": "De datering is in het Extended Date/Time Format (EDTF), bijvoorbeeld 1887~ (rond 1887) of 1850/1900 (tussen 1850 en 1900). Vroegste jaar en Laatste jaar geven de grenzen als hele jaren.",
+      "order": "De herkomstgebeurtenissen van een object staan in willekeurige volgorde: hun volgorde ligt nog niet vast. Gebruik hun datering, en Begint na en Eindigt voor waar de bron die geeft.",
+      "leftOut": "Niet opgenomen: bijdragen van gemeenschappen (waaronder Local Contexts-labels), afbeeldingen en links naar afbeeldingen. De objectpagina's tonen ze.",
+      "columnsTitle": "Kolommen",
+      "explain": {
+        "objects": {
+          "objectId": "De identificatie van het object in de data. Hiermee horen de rijen van de twee tabellen bij elkaar.",
+          "inventoryNumber": "Het inventarisnummer van het museum.",
+          "name": "De naam van het object, zoals het museum die geeft.",
+          "description": "De beschrijving van het object door het museum.",
+          "types": "Wat voor object het is.",
+          "subjects": "Wat het object laat zien of waar het over gaat.",
+          "materials": "Waarvan het object gemaakt is.",
+          "techniques": "Hoe het object gemaakt is.",
+          "makers": "Wie het object gemaakt heeft.",
+          "placesMade": "Waar het object gemaakt is.",
+          "inscriptions": "Tekst die op het object staat.",
+          "dating": "Wanneer het object gemaakt is, in EDTF.",
+          "earliestYear": "Het eerste jaar dat de datering toelaat, als heel jaar.",
+          "latestYear": "Het laatste jaar dat de datering toelaat, als heel jaar.",
+          "museum": "Het museum dat het object beheert.",
+          "objectPage": "De pagina van het object op deze site.",
+          "museumPage": "De pagina van het object op de eigen site van het museum, als het museum die geeft."
+        },
+        "provenance": {
+          "objectId": "Het object waar de gebeurtenis bij hoort.",
+          "inventoryNumber": "Het inventarisnummer van het object, herhaald zodat de tabel op zichzelf te lezen is.",
+          "eventType": "Wat voor gebeurtenis: verwerving, vervaardiging, overdracht van beheer, historische gebeurtenis, vernietiging of activiteit.",
+          "qualifier": "Een nadere typering van de gebeurtenis, zoals aankoop of schenking.",
+          "eventName": "Hoe de bron de gebeurtenis noemt.",
+          "dating": "Wanneer de gebeurtenis plaatsvond, in EDTF.",
+          "earliestYear": "Het eerste jaar dat de datering toelaat, als heel jaar.",
+          "latestYear": "Het laatste jaar dat de datering toelaat, als heel jaar.",
+          "transferredFrom": "Van wie het object overging.",
+          "transferredTo": "Aan wie het object overging.",
+          "carriedOutBy": "Wie de gebeurtenis uitvoerde, waar niets van eigenaar wisselde.",
+          "place": "Waar de gebeurtenis plaatsvond.",
+          "description": "De beschrijving van de gebeurtenis door de bron.",
+          "eventId": "De identificatie van de gebeurtenis in de data.",
+          "startsAfter": "De gebeurtenis waarna deze komt, als de bron dat zegt.",
+          "endsBefore": "De gebeurtenis waarvóór deze komt, als de bron dat zegt."
+        }
+      },
+      "everything": "alle objecten"
+    },
+    "eventTypes": {
+      "acquisition": "Verwerving",
+      "production": "Vervaardiging",
+      "transferOfCustody": "Overdracht van beheer",
+      "historicalEvent": "Historische gebeurtenis",
+      "destruction": "Vernietiging",
+      "activity": "Activiteit"
+    }
   }
 }

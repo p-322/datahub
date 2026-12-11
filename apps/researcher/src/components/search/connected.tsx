@@ -17,7 +17,8 @@ import {ReactNode, useCallback, useMemo} from 'react';
 import {chipsFilterTransform, facetTickState} from '@/lib/search-chips';
 import {findTerms, suggest} from '@/lib/search-chips-actions';
 import {SearchBox} from './search-box';
-import {ChipRow, chipLabel} from './chip-row';
+import {ChipRow} from './chip-row';
+import {chipLabel} from '@/lib/chip-label';
 
 function useChips(): [Chip[], (chips: Chip[]) => void] {
   const q = useListStore(s => s.selectedFilters.q);
