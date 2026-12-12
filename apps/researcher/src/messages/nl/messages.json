@@ -647,7 +647,8 @@
     "matchLabel": "De termen van deze chip",
     "matchAny": "een van deze",
     "matchAll": "al deze",
-    "removeTerm": "{name} verwijderen"
+    "removeTerm": "{name} verwijderen",
+    "bce": "{year} v.Chr."
   },
   "Download": {
     "button": "Downloaden",
@@ -814,5 +815,17 @@
       "hide": "Verbergen",
       "show": "Tonen"
     }
+  },
+  "DateBlock": {
+    "title": "Datering",
+    "from": "Van",
+    "to": "tot",
+    "sliderFrom": "Gemaakt vanaf",
+    "sliderTo": "Gemaakt tot en met",
+    "undated": "{count, number} objecten zonder datering vallen buiten een datumfilter.",
+    "invalid": "Typ een jaartal, zoals 1850.",
+    "order": "Het beginjaar ligt na het eindjaar.",
+    "bce": "{year} v.Chr.",
+    "bars": "Objecten per decennium, naar het beginjaar van hun datering"
   }
 }

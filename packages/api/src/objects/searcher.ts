@@ -139,6 +139,36 @@ const exportHitsSchema = z.object({
   }),
 });
 
+// Each object counts once, in the decade and century of its start year
+// (decided by the owner on 2026-12-12). The fair count, spread over each
+// dating's span, waits for the pipelines ("Dating weights per object").
+const datingHistogram = (interval: number) => ({
+  histogram: {field: yearCreatedStartField, interval, min_doc_count: 1},
+});
+
+const datingAggregations = {
+  decades: datingHistogram(10),
+  centuries: datingHistogram(100),
+  undated: {filter: {bool: {must_not: [{exists: {field: dateCreatedField}}]}}},
+};
+
+const yearBucketsSchema = z.object({
+  buckets: z.array(z.object({key: z.number(), doc_count: z.number()})),
+});
+
+const toYearCounts = (raw: z.infer<typeof yearBucketsSchema>) =>
+  raw.buckets
+    .map(b => ({year: Math.round(b.key), count: b.doc_count}))
+    .sort((a, b) => a.year - b.year);
+
+const datingResponseSchema = z.object({
+  inSearch: z.object({
+    decades: yearBucketsSchema,
+    centuries: yearBucketsSchema,
+    undated: z.object({doc_count: z.number()}),
+  }),
+});
+
 const rawSearchResponseSchema = z.object({
   hits: z.object({
     total: z.object({
@@ -163,6 +193,7 @@ const rawSearchResponseSchema = z.object({
     decades: rawAggregationSchema,
     datePrecision: rawAggregationSchema,
     dateOpenness: rawAggregationSchema,
+    dating: datingResponseSchema.optional(),
   }),
 });
 
@@ -223,12 +254,46 @@ export class HeritageObjectSearcher {
       });
     }
 
-    const aggregations = Object.fromEntries(
+    const aggregations: Record<string, unknown> = Object.fromEntries(
       (Object.keys(facetFields) as FacetName[]).map(name => [
         name,
         {terms: {field: this.facetField(name, locale), size: facetBucketSize}},
       ])
     );
+
+    const query = options.chips
+      ? {
+          bool: {
+            must: [chipsToQuery(options.chips, locale)],
+            filter: [{term: {kind: 'HeritageObject'}}],
+          },
+        }
+      : undefined;
+
+    // The histogram of the date block (spec of 2026-12-12): the search without
+    // its date chips, over all objects of the index, so choosing years never
+    // wipes out the rest.
+    if (options.chips) {
+      aggregations.dating = {
+        global: {},
+        aggs: {
+          inSearch: {
+            filter: {
+              bool: {
+                must: [
+                  chipsToQuery(
+                    options.chips.filter(chip => chip.kind !== 'date'),
+                    locale
+                  ),
+                ],
+                filter: [{term: {kind: 'HeritageObject'}}],
+              },
+            },
+            aggs: datingAggregations,
+          },
+        },
+      };
+    }
 
     return {
       track_total_hits: true,
@@ -238,13 +303,8 @@ export class HeritageObjectSearcher {
       // Cards need id, name, first image and the publisher; the whole payload
       // is small enough that selecting inside it isn't worth the coupling.
       _source: ['id', 'object'],
-      query: options.chips
-        ? {
-            bool: {
-              must: [chipsToQuery(options.chips, locale)],
-              filter: [{term: {kind: 'HeritageObject'}}],
-            },
-          }
+      query: query
+        ? query
         : {
             bool: {
               must: [
@@ -286,6 +346,15 @@ export class HeritageObjectSearcher {
       heritageObjects: hits.hits.map(hit =>
         toHeritageObject(hit._source, options.locale)
       ),
+      ...(aggregations.dating
+        ? {
+            dating: {
+              decades: toYearCounts(aggregations.dating.inSearch.decades),
+              centuries: toYearCounts(aggregations.dating.inSearch.centuries),
+              undated: aggregations.dating.inSearch.undated.doc_count,
+            },
+          }
+        : {}),
       filters: {
         types: this.buildFilters(aggregations.types.buckets),
         subjects: this.buildFilters(aggregations.subjects.buckets),
@@ -423,6 +492,35 @@ export class HeritageObjectSearcher {
       documents: fetched.hits.hits.map(hit =>
         objectDocumentSchema.parse(hit._source)
       ),
+    };
+  }
+
+  // The whole collection's counts by decade and century, for the scale of
+  // the date slider (spec of 2026-12-12).
+  async collectionDating(): Promise<{
+    decades: {year: number; count: number}[];
+    centuries: {year: number; count: number}[];
+  }> {
+    const raw = z
+      .object({
+        aggregations: z.object({
+          decades: yearBucketsSchema,
+          centuries: yearBucketsSchema,
+        }),
+      })
+      .parse(
+        await this.client.search<unknown>({
+          size: 0,
+          query: {term: {kind: 'HeritageObject'}},
+          aggs: {
+            decades: datingHistogram(10),
+            centuries: datingHistogram(100),
+          },
+        })
+      );
+    return {
+      decades: toYearCounts(raw.aggregations.decades),
+      centuries: toYearCounts(raw.aggregations.centuries),
     };
   }
 

@@ -18,6 +18,8 @@ import {chipsFilterTransform, facetTickState} from '@/lib/search-chips';
 import {findTerms, suggest} from '@/lib/search-chips-actions';
 import {SearchBox} from './search-box';
 import {ChipRow} from './chip-row';
+import {DateBlock, DateHistogram} from './date-block';
+import type {Stretch} from '@/lib/date-scale';
 import {chipLabel} from '@/lib/chip-label';
 
 function useChips(): [Chip[], (chips: Chip[]) => void] {
@@ -150,4 +152,23 @@ export function ChipFacetTicks({children}: {children: ReactNode}) {
     [chips, onChipsChange, t, tf]
   );
   return <FacetTicksProvider value={ticks}>{children}</FacetTicksProvider>;
+}
+
+// The date block, reading and setting the chips (spec of 2026-12-12).
+export function ConnectedDateBlock({
+  scale,
+  histogram,
+}: {
+  scale: Stretch[];
+  histogram: DateHistogram;
+}) {
+  const [chips, onChipsChange] = useChips();
+  return (
+    <DateBlock
+      scale={scale}
+      histogram={histogram}
+      chips={chips}
+      onChipsChange={onChipsChange}
+    />
+  );
 }

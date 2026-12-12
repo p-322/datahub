@@ -387,3 +387,11 @@ describe('an opened date chip', () => {
     ]);
   });
 });
+
+// Years before Christ in a date chip (spec of 2026-12-12).
+describe('a date chip before Christ', () => {
+  it('says the years with BCE', () => {
+    show([date({from: -500, to: 100})]);
+    expect(chipTexts()).toEqual(['Made 500 BCE–100']);
+  });
+});

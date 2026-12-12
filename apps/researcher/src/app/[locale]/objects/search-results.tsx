@@ -4,7 +4,6 @@ import HeritageObjectList from './heritage-object-list';
 import {defaultSortByUserOption, sortMapping} from './sort-mapping';
 import {
   defaultLimit,
-  FacetSortBy,
   fromSearchParamsToSearchOptions,
   getClientSortBy,
   ImageFetchMode,
@@ -27,7 +26,9 @@ import {
 } from '@p-322/ui/list';
 import {SmallScreenSubMenu, SubMenuButton, SubMenuDialog} from '@p-322/ui';
 import {AdjustmentsHorizontalIcon} from '@heroicons/react/20/solid';
-import {ElementType} from 'react';
+import {ElementType, Fragment, ReactNode} from 'react';
+import {unstable_cache} from 'next/cache';
+import {buildDateScale} from '@/lib/date-scale';
 import {ListStoreUpdater} from '@/components/list-store-updater';
 import {LocaleEnum} from '@/definitions';
 import {ResultsHeading} from '@/components/results/heading';
@@ -36,6 +37,7 @@ import {ConnectedSortMenu, ConnectedViewMenu} from '@/components/results/menus';
 import {
   ConnectedChipRow,
   ChipFacetTicks,
+  ConnectedDateBlock,
   ConnectedSearchBox,
 } from '@/components/search/connected';
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
@@ -76,17 +78,6 @@ interface Facet {
   props?: Record<string, unknown>;
 }
 
-// The collection spans the 101st century BCE to the 21st, so the period
-// facet has some seventy buckets — too many for the sidebar, and neither of
-// the usual orders reads as a scale. The sidebar shows the five biggest,
-// which says at a glance where this collection sits; the modal lists every
-// period in order.
-const periodFacetProps = {
-  defaultSortBy: FacetSortBy.chronological,
-  sortOptions: [FacetSortBy.chronological, FacetSortBy.count],
-  showLetterCategories: false,
-};
-
 // The two "from"/"to" year boxes are gone. They asked the user to know the
 // numbers, they filtered by containment so an object dated 1830/1860 vanished
 // from a search for 1840–1850, and an object dated "before 1887" — a sixth of
@@ -100,17 +91,6 @@ const periodFacetProps = {
 // Choosing a broad term finds everything catalogued beneath it.
 const facets: ReadonlyArray<Facet> = [
   {name: 'locations', Component: TreeFacet},
-  {
-    name: 'centuries',
-    Component: SearchableMultiSelectFacet,
-    props: periodFacetProps,
-  },
-  // Decades only once a century is chosen: a hundred decades in the sidebar
-  // helps nobody, and drilling in is what the century list is for. With a
-  // century picked there are at most ten, so the plain list is right.
-  {name: 'decades', Component: MultiSelectFacet, onlyWith: 'centuries'},
-  {name: 'datePrecision', Component: MultiSelectFacet},
-  {name: 'dateOpenness', Component: MultiSelectFacet},
   {name: 'types', Component: TreeFacet},
   // Subjects: thousands of distinct terms in the data, where the
   // Triply index had a handful — which is exactly what a tree is for.
@@ -171,9 +151,12 @@ const labellers: Partial<
 interface FacetMenuProps {
   filters: HeritageObjectSearchResult['filters'];
   selected: Record<string, unknown>;
+  // In place of the four date facets, after the places (spec of
+  // 2026-12-12, "Search by date").
+  dateBlock?: ReactNode;
 }
 
-async function FacetMenu({filters, selected}: FacetMenuProps) {
+async function FacetMenu({filters, selected, dateBlock}: FacetMenuProps) {
   const t = await getTranslations('Filters');
 
   // The facets show what the chips hold (decided by the owner on
@@ -182,7 +165,7 @@ async function FacetMenu({filters, selected}: FacetMenuProps) {
     <ChipFacetTicks>
       <div className="w-full flex flex-col gap-6">
         <ConnectedSearchBox help={<SearchHelp />} />
-        {facets.map(({name, Component, onlyWith, props}) => {
+        {facets.map(({name, Component, onlyWith, props}, index) => {
           if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
             return null;
           }
@@ -191,14 +174,16 @@ async function FacetMenu({filters, selected}: FacetMenuProps) {
           const label = labellers[key];
 
           return (
-            <Component
-              key={name}
-              title={t(`${name}Filter`)}
-              testId={`${name}Filter`}
-              filterKey={name}
-              filters={label ? label(filters[key], t) : filters[key]}
-              {...props}
-            />
+            <Fragment key={name}>
+              <Component
+                title={t(`${name}Filter`)}
+                testId={`${name}Filter`}
+                filterKey={name}
+                filters={label ? label(filters[key], t) : filters[key]}
+                {...props}
+              />
+              {index === 0 && dateBlock}
+            </Fragment>
           );
         })}
       </div>
@@ -226,6 +211,14 @@ function hasSelection(value: unknown) {
 interface Props {
   searchParams?: {[filter: string]: string};
 }
+
+// The whole collection's counts by century, for the scale of the date
+// slider; they change only with a new index, so once a day is enough.
+const collectionDating = unstable_cache(
+  () => heritageObjects.collectionDating(),
+  ['collection-dating'],
+  {revalidate: 86400}
+);
 
 export default async function SearchResults({searchParams = {}}: Props) {
   const locale = (await getLocale()) as LocaleEnum;
@@ -273,6 +266,17 @@ export default async function SearchResults({searchParams = {}}: Props) {
 
   const t = await getTranslations('ObjectSearchResults');
 
+  // The date block: the scale from the whole collection's counts, kept for a
+  // day; the bars from this search without its date chip.
+  const collection = await collectionDating().catch(() => undefined);
+  const scale = buildDateScale(collection?.centuries ?? [], {
+    endYear: new Date().getFullYear(),
+  });
+  const dateBlock =
+    scale.length > 0 && searchResult?.dating ? (
+      <ConnectedDateBlock scale={scale} histogram={searchResult.dating} />
+    ) : null;
+
   return (
     <>
       {hasError && (
@@ -312,6 +316,7 @@ export default async function SearchResults({searchParams = {}}: Props) {
             <FacetMenu
               filters={searchResult.filters}
               selected={selectedFilters}
+              dateBlock={dateBlock}
             />
           </aside>
 
@@ -331,6 +336,7 @@ export default async function SearchResults({searchParams = {}}: Props) {
                 <FacetMenu
                   filters={searchResult.filters}
                   selected={selectedFilters}
+                  dateBlock={dateBlock}
                 />
               </SubMenuDialog>
             </SmallScreenSubMenu>

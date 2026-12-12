@@ -342,3 +342,39 @@ describe('everything', () => {
     expect(await read('*')).toEqual({chips: []});
   });
 });
+
+// Years of one to four digits, and years before Christ (spec of
+// 2026-12-12, "Search by date"). EDTF writes a year before Christ with a
+// minus sign; directly before a digit, the minus is part of the year, not
+// "is not".
+describe('years before Christ, and short years', () => {
+  it.each([
+    ['short years', '500..800', {from: 500, to: 800}],
+    ['a year before Christ', '-500..100', {from: -500, to: 100}],
+    ['both before Christ', '-2000..-1500', {from: -2000, to: -1500}],
+    ['EDTF with a slash', '-0500/0100', {from: -500, to: 100}],
+    ['open, before Christ', '../-300', {to: -300}],
+  ])('%s: %s', async (_case, input, years) => {
+    expect(await read(input)).toEqual({chips: [date(years)]});
+  });
+
+  it('a minus before a word still means "is not"', async () => {
+    expect(await read('-hoed')).toEqual({
+      chips: [{...text('hoed'), negated: true}],
+    });
+  });
+
+  it('two numbers with letters stay an inventory range', async () => {
+    expect(await read('RV-100..RV-200')).toEqual({
+      chips: [
+        {
+          kind: 'inventoryRange',
+          from: 'RV-100',
+          to: 'RV-200',
+          join: 'and',
+          negated: false,
+        },
+      ],
+    });
+  });
+});

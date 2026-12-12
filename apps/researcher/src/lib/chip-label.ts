@@ -32,19 +32,21 @@ export function termName(facet: ChipFacet, term: ChipTerm, tf: T) {
   }
 }
 
+// A year as people write it: 500 BCE, or in Dutch 500 v.Chr.
+export const formatYear = (year: number, t: T) =>
+  year < 0 ? t('bce', {year: -year}) : String(year);
+
 function dateLabel(chip: DateChip, t: T) {
+  const from = chip.from === undefined ? '' : formatYear(chip.from, t);
+  const to = chip.to === undefined ? '' : formatYear(chip.to, t);
   if (chip.around !== undefined) {
-    return t('madeAround', {
-      around: chip.around,
-      from: chip.from ?? '',
-      to: chip.to ?? '',
-    });
+    return t('madeAround', {around: chip.around, from, to});
   }
   if (chip.from !== undefined && chip.to !== undefined) {
-    return t('made', {from: chip.from, to: chip.to});
+    return t('made', {from, to});
   }
-  if (chip.to !== undefined) return t('madeBefore', {to: chip.to});
-  return t('madeFrom', {from: chip.from ?? ''});
+  if (chip.to !== undefined) return t('madeBefore', {to});
+  return t('madeFrom', {from});
 }
 
 const excludedNames = (excluded: ChipTerm[]) =>

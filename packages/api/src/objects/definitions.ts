@@ -12,6 +12,13 @@ export type HeritageObjectSearchResult = {
   sortBy: SortBy;
   sortOrder: SortOrder;
   heritageObjects: HeritageObject[];
+  // The histogram of the date block (spec of 2026-12-12): the search without
+  // its date chips, by decade and century, and how many have no dating.
+  dating?: {
+    decades: {year: number; count: number}[];
+    centuries: {year: number; count: number}[];
+    undated: number;
+  };
   filters: {
     types: SearchResultFilter[];
     subjects: SearchResultFilter[];

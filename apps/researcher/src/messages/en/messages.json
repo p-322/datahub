@@ -647,7 +647,8 @@
     "matchLabel": "The terms of this chip",
     "matchAny": "one of these",
     "matchAll": "all of these",
-    "removeTerm": "Remove {name}"
+    "removeTerm": "Remove {name}",
+    "bce": "{year} BCE"
   },
   "Download": {
     "button": "Download",
@@ -814,5 +815,17 @@
       "hide": "Hide",
       "show": "Show"
     }
+  },
+  "DateBlock": {
+    "title": "Date made",
+    "from": "From",
+    "to": "to",
+    "sliderFrom": "Made from",
+    "sliderTo": "Made up to and including",
+    "undated": "{count, number} objects without a dating fall outside a date filter.",
+    "invalid": "Enter a year, such as 1850.",
+    "order": "The first year is after the last.",
+    "bce": "{year} BCE",
+    "bars": "Objects per decade, by the year their dating starts"
   }
 }

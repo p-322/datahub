@@ -280,7 +280,14 @@ function tokenize(input: string): Token[] {
     } else if (c === '+') {
       tokens.push({type: 'op', op: 'and', raw: c});
       i++;
-    } else if (c === '-' && i + 1 < input.length && !/\s/.test(input[i + 1])) {
+    } else if (
+      c === '-' &&
+      i + 1 < input.length &&
+      !/\s/.test(input[i + 1]) &&
+      // A minus directly before a digit is a year before Christ, as EDTF
+      // writes it (decided by the owner on 2026-12-12): -500..100.
+      !/\d/.test(input[i + 1])
+    ) {
       tokens.push({type: '-'});
       i++;
     } else {
@@ -456,7 +463,9 @@ function serialize(node: Node, top = true): string {
   )}`;
 }
 
-const year = '(\\d{4})';
+// A year of one to four digits, before Christ with a minus (spec of
+// 2026-12-12).
+const year = '(-?\\d{1,4})';
 
 // A date in the notation the data uses, as years. ~ and ? (and %, both) say
 // the searcher is unsure: a year widens by 1, a decade by 5, a century by 20
