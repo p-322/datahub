@@ -257,7 +257,7 @@ export function DateBlock({
                 width={Math.max(0.15, x1 - x0 - 0.1)}
                 y={40 - height}
                 height={height}
-                className={selected ? 'fill-ink-800' : 'fill-neutral-300'}
+                className={selected ? 'fill-accent-600' : 'fill-ink-300'}
               >
                 <title>{`${formatYear(bar.from, t)}–${formatYear(
                   bar.to,
@@ -268,9 +268,9 @@ export function DateBlock({
           })}
         </svg>
         <div className="relative h-6">
-          <div className="absolute inset-x-0 top-[11px] h-0.5 rounded bg-neutral-300" />
+          <div className="absolute inset-x-0 top-[11px] h-0.5 rounded bg-ink-300" />
           <div
-            className="absolute top-[11px] h-0.5 rounded bg-ink-800"
+            className="absolute top-[11px] h-0.5 rounded bg-accent-600"
             style={{left: `${fromAt / 10}%`, width: `${(toAt - fromAt) / 10}%`}}
           />
           {(['from', 'to'] as const).map(side => (
@@ -291,7 +291,7 @@ export function DateBlock({
           ))}
         </div>
         <div
-          className="relative h-4 text-xs text-neutral-600"
+          className="relative h-4 text-xs text-ink-600"
           aria-hidden="true"
         >
           {ticks.map(y => (
@@ -328,7 +328,7 @@ export function DateBlock({
                   if (texts[side] !== formatYear(years[side], t))
                     confirmTyped();
                 }}
-                className="w-24 rounded-md border-neutral-300 px-2 py-1 text-sm text-ink-800 focus:border-sky-700 focus:ring-sky-700"
+                className="w-24 rounded-md border-ink-300 px-2 py-1 text-sm text-ink-800 focus:border-sky-700 focus:ring-sky-700"
               />
             </label>
           ))}
@@ -338,7 +338,7 @@ export function DateBlock({
             {error}
           </p>
         )}
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-ink-600">
           {t('undated', {count: histogram.undated})}
         </p>
       </div>

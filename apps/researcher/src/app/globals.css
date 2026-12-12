@@ -65,10 +65,10 @@
     @apply pointer-events-none absolute inset-x-0 top-0 h-6 w-full appearance-none bg-transparent focus:outline-none;
   }
   .date-handle::-webkit-slider-thumb {
-    @apply pointer-events-auto h-5 w-5 cursor-grab appearance-none rounded-full border-2 border-solid border-ink-800 bg-white shadow;
+    @apply pointer-events-auto h-5 w-5 cursor-grab appearance-none rounded-full border-2 border-solid border-accent-600 bg-white shadow;
   }
   .date-handle::-moz-range-thumb {
-    @apply pointer-events-auto h-4 w-4 cursor-grab rounded-full border-2 border-solid border-ink-800 bg-white shadow;
+    @apply pointer-events-auto h-4 w-4 cursor-grab rounded-full border-2 border-solid border-accent-600 bg-white shadow;
   }
   .date-handle:focus-visible::-webkit-slider-thumb {
     @apply ring-2 ring-sky-700 ring-offset-1;
