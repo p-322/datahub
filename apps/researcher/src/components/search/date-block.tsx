@@ -290,10 +290,7 @@ export function DateBlock({
             />
           ))}
         </div>
-        <div
-          className="relative h-4 text-xs text-ink-600"
-          aria-hidden="true"
-        >
+        <div className="relative h-4 text-xs text-ink-600" aria-hidden="true">
           {ticks.map(y => (
             <span
               key={y}
