@@ -99,7 +99,8 @@ async function type(name: string, value: string) {
 describe('the date block', () => {
   it('has a heading, two named handles and two year fields', () => {
     show([hoed]);
-    expect(screen.getByRole('heading', {name: 'Date made'})).toBeTruthy();
+    // A fieldset with its legend, as the facets around it.
+    expect(screen.getByText('Date made', {selector: 'legend'})).toBeTruthy();
     expect(slider('Made from')).toBeTruthy();
     expect(slider('Made up to and including')).toBeTruthy();
     expect(field('From').value).toBe('500 BCE');

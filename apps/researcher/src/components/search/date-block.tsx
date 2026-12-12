@@ -7,6 +7,7 @@
 // option of a date stays in the chip.
 import type {Chip, DateChip} from '@p-322/api/src/search-chips/chips';
 import {useFormatter, useTranslations} from 'next-intl';
+import {FacetTitle, FacetWrapper} from '@p-322/ui/list/base-facet';
 import {KeyboardEvent, useEffect, useState} from 'react';
 import {
   Stretch,
@@ -190,120 +191,157 @@ export function DateBlock({
   const at = (year: number) => positionOfYear(scale, year) * 100;
   const fromAt = Math.round(positionOfYear(scale, years.from) * track);
   const toAt = Math.round(positionOfYear(scale, years.to) * track);
-  const ticks = [1000, 1500, 1800, 1900, 2000].filter(
-    y => y > first + 1 && y < last - 15
-  );
+  // Axis labels, by priority: where the scale changes step, then its start,
+  // then the centuries of the stretch by year. A label is left out where it
+  // would touch one already placed; widths are estimated at 2.2% of the
+  // track per character, the narrowest the column gets.
+  const labelSpan = (year: number) => {
+    const width = formatYear(year, t).length * 2.2;
+    const x = at(year);
+    return year === first ? [x, x + width] : [x - width / 2, x + width / 2];
+  };
+  const candidates = [
+    ...scale.slice(1).map(stretch => stretch.from),
+    first,
+    ...scale
+      .filter(stretch => stretch.step === 1)
+      .flatMap(stretch => {
+        const start = Math.ceil(stretch.from / 100);
+        const end = Math.floor((stretch.to - 1) / 100);
+        return Array.from(
+          {length: end - start + 1},
+          (_, k) => (start + k) * 100
+        );
+      }),
+  ];
+  const ticks: number[] = [];
+  for (const year of candidates) {
+    const [left, right] = labelSpan(year);
+    const fits =
+      left >= 0 &&
+      right <= 100 &&
+      ticks.every(placed => {
+        const [l, r] = labelSpan(placed);
+        return right + 3 <= l || left >= r + 3;
+      });
+    if (fits && !ticks.includes(year)) ticks.push(year);
+  }
 
   return (
-    <div className="w-full flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-ink-800">{t('title')}</h3>
-      <svg
-        viewBox="0 0 100 40"
-        preserveAspectRatio="none"
-        className="w-full h-16"
-        role="img"
-        aria-label={t('bars')}
-      >
-        {bars.map(bar => {
-          const selected = bar.from >= years.from && bar.to <= years.to;
-          const x0 = at(bar.from);
-          const x1 = at(bar.to + 1);
-          const height = Math.max(1, Math.sqrt(bar.perDecade / highest) * 38);
-          return (
-            <rect
-              key={bar.from}
-              data-testid="date-bar"
-              data-selected={selected}
-              data-per-decade={String(Math.round(bar.perDecade * 10) / 10)}
-              aria-label={`${formatYear(bar.from, t)}–${formatYear(
-                bar.to,
-                t
-              )}: ${format.number(bar.count)}`}
-              x={x0 + 0.05}
-              width={Math.max(0.15, x1 - x0 - 0.1)}
-              y={40 - height}
-              height={height}
-              className={selected ? 'fill-ink-800' : 'fill-neutral-300'}
-            >
-              <title>{`${formatYear(bar.from, t)}–${formatYear(
-                bar.to,
-                t
-              )}: ${format.number(bar.count)}`}</title>
-            </rect>
-          );
-        })}
-      </svg>
-      <div className="relative h-7">
-        <div className="absolute inset-x-0 top-3 h-[3px] rounded bg-neutral-300" />
-        <div
-          className="absolute top-3 h-[3px] rounded bg-ink-800"
-          style={{left: `${fromAt / 10}%`, width: `${(toAt - fromAt) / 10}%`}}
-        />
-        {(['from', 'to'] as const).map(side => (
-          <input
-            key={side}
-            type="range"
-            min={0}
-            max={track}
-            step={1}
-            value={side === 'from' ? fromAt : toAt}
-            aria-label={t(side === 'from' ? 'sliderFrom' : 'sliderTo')}
-            aria-valuetext={formatYear(years[side], t)}
-            onChange={e => slide(side, Number(e.target.value))}
-            onPointerUp={() => commit(years.from, years.to)}
-            onKeyDown={e => onKey(side, e)}
-            className="absolute inset-x-0 top-0.5 w-full h-6 appearance-none bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-[18px] [&::-webkit-slider-thumb]:w-[18px] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-ink-800 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:cursor-grab [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-ink-800 [&::-moz-range-thumb]:bg-white focus-visible:outline-none focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-sky-600"
+    <FacetWrapper title={t('title')} testId="datingFilter">
+      <FacetTitle />
+      <div className="flex flex-col gap-2 mt-2">
+        <svg
+          viewBox="0 0 100 40"
+          preserveAspectRatio="none"
+          className="w-full h-16"
+          role="img"
+          aria-label={t('bars')}
+        >
+          {bars.map(bar => {
+            const selected = bar.from >= years.from && bar.to <= years.to;
+            const x0 = at(bar.from);
+            const x1 = at(bar.to + 1);
+            const height = Math.max(1, Math.sqrt(bar.perDecade / highest) * 38);
+            return (
+              <rect
+                key={bar.from}
+                data-testid="date-bar"
+                data-selected={selected}
+                data-per-decade={String(Math.round(bar.perDecade * 10) / 10)}
+                aria-label={`${formatYear(bar.from, t)}–${formatYear(
+                  bar.to,
+                  t
+                )}: ${format.number(bar.count)}`}
+                x={x0 + 0.05}
+                width={Math.max(0.15, x1 - x0 - 0.1)}
+                y={40 - height}
+                height={height}
+                className={selected ? 'fill-ink-800' : 'fill-neutral-300'}
+              >
+                <title>{`${formatYear(bar.from, t)}–${formatYear(
+                  bar.to,
+                  t
+                )}: ${format.number(bar.count)}`}</title>
+              </rect>
+            );
+          })}
+        </svg>
+        <div className="relative h-6">
+          <div className="absolute inset-x-0 top-[11px] h-0.5 rounded bg-neutral-300" />
+          <div
+            className="absolute top-[11px] h-0.5 rounded bg-ink-800"
+            style={{left: `${fromAt / 10}%`, width: `${(toAt - fromAt) / 10}%`}}
           />
-        ))}
-      </div>
-      <div
-        className="relative h-4 text-[11px] text-neutral-600"
-        aria-hidden="true"
-      >
-        {ticks.map(y => (
-          <span
-            key={y}
-            className="absolute -translate-x-1/2"
-            style={{left: `${at(y)}%`}}
-          >
-            {y}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center gap-2 text-sm">
-        {(['from', 'to'] as const).map(side => (
-          <label key={side} className="flex items-center gap-2">
-            {t(side)}
+          {(['from', 'to'] as const).map(side => (
             <input
-              type="text"
-              inputMode="text"
-              value={texts[side]}
-              onChange={e => {
-                setTexts({...texts, [side]: e.target.value});
-                setError(undefined);
-              }}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  confirmTyped();
-                }
-              }}
-              onBlur={() => {
-                if (texts[side] !== formatYear(years[side], t)) confirmTyped();
-              }}
-              className="w-24 h-8 rounded border border-neutral-300 px-2 text-sm"
+              key={side}
+              type="range"
+              min={0}
+              max={track}
+              step={1}
+              value={side === 'from' ? fromAt : toAt}
+              aria-label={t(side === 'from' ? 'sliderFrom' : 'sliderTo')}
+              aria-valuetext={formatYear(years[side], t)}
+              onChange={e => slide(side, Number(e.target.value))}
+              onPointerUp={() => commit(years.from, years.to)}
+              onKeyDown={e => onKey(side, e)}
+              className="date-handle"
             />
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-red-800">
-          {error}
+          ))}
+        </div>
+        <div
+          className="relative h-4 text-xs text-neutral-600"
+          aria-hidden="true"
+        >
+          {ticks.map(y => (
+            <span
+              key={y}
+              className={`absolute whitespace-nowrap ${
+                y === first ? '' : '-translate-x-1/2'
+              }`}
+              style={{left: `${at(y)}%`}}
+            >
+              {formatYear(y, t)}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          {(['from', 'to'] as const).map(side => (
+            <label key={side} className="flex items-center gap-2">
+              {t(side)}
+              <input
+                type="text"
+                inputMode="text"
+                value={texts[side]}
+                onChange={e => {
+                  setTexts({...texts, [side]: e.target.value});
+                  setError(undefined);
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    confirmTyped();
+                  }
+                }}
+                onBlur={() => {
+                  if (texts[side] !== formatYear(years[side], t))
+                    confirmTyped();
+                }}
+                className="w-24 rounded-md border-neutral-300 px-2 py-1 text-sm text-ink-800 focus:border-sky-700 focus:ring-sky-700"
+              />
+            </label>
+          ))}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        <p className="text-sm text-neutral-600">
+          {t('undated', {count: histogram.undated})}
         </p>
-      )}
-      <p className="text-xs leading-relaxed text-neutral-600">
-        {t('undated', {count: histogram.undated})}
-      </p>
-    </div>
+      </div>
+    </FacetWrapper>
   );
 }

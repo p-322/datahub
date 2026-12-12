@@ -59,6 +59,24 @@
 }
 
 @layer components {
+  /* The two handles of the date slider (components/search/date-block):
+     two range inputs on one track, so only the handles take the pointer. */
+  .date-handle {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-6 w-full appearance-none bg-transparent focus:outline-none;
+  }
+  .date-handle::-webkit-slider-thumb {
+    @apply pointer-events-auto h-5 w-5 cursor-grab appearance-none rounded-full border-2 border-solid border-ink-800 bg-white shadow;
+  }
+  .date-handle::-moz-range-thumb {
+    @apply pointer-events-auto h-4 w-4 cursor-grab rounded-full border-2 border-solid border-ink-800 bg-white shadow;
+  }
+  .date-handle:focus-visible::-webkit-slider-thumb {
+    @apply ring-2 ring-sky-700 ring-offset-1;
+  }
+  .date-handle:focus-visible::-moz-range-thumb {
+    @apply ring-2 ring-sky-700 ring-offset-1;
+  }
+
   /* Short gradient rule above a section heading. */
   .heading-rule {
     @apply relative pt-5;
