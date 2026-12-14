@@ -110,6 +110,7 @@ export async function GET(
       decades: steps.decades,
       centuries: steps.centuries,
       years: steps.years ?? [],
+      millennia: steps.millennia ?? [],
       period,
       parts,
       elsewhere:

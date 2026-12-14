@@ -17,7 +17,7 @@ export interface TimeStep {
   from: number;
   to: number;
   // Years, decades or centuries.
-  size: 1 | 10 | 100;
+  size: 1 | 10 | 100 | 1000;
   count: number;
   places: Record<string, number>;
   museums: Record<string, number>;
@@ -45,13 +45,16 @@ export function timeSteps({
   decades,
   centuries,
   years = [],
+  millennia = [],
 }: {
   parts: Part[];
   decades: StepBucket[];
   centuries: StepBucket[];
   years?: StepBucket[];
+  millennia?: StepBucket[];
 }): TimeStep[] {
   const sources = {
+    1000: new Map(millennia.map(b => [b.year, b])),
     1: new Map(years.map(b => [b.year, b])),
     10: new Map(decades.map(b => [b.year, b])),
     100: new Map(centuries.map(b => [b.year, b])),
@@ -110,7 +113,7 @@ export function stepDuration(steps: number): number {
 // slot. Not stretched to the ends: a part of one step would shrink to a
 // point at the end of the track.
 export interface TrackPart {
-  step: 1 | 10 | 100;
+  step: 1 | 10 | 100 | 1000;
   from: number;
   start: number;
   end: number;

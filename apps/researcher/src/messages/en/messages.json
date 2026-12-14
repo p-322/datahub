@@ -874,6 +874,7 @@
     "perCentury": "per century",
     "perDecade": "per decade",
     "perYear": "per year",
-    "elsewhere": "{count, plural, one {# object was} other {# objects were}} also made outside {place}. Those places are not on the map."
+    "elsewhere": "{count, plural, one {# object was} other {# objects were}} also made outside {place}. Those places are not on the map.",
+    "perMillennium": "per millennium"
   }
 }

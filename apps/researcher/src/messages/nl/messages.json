@@ -874,6 +874,7 @@
     "perCentury": "per eeuw",
     "perDecade": "per decennium",
     "perYear": "per jaar",
-    "elsewhere": "{count, plural, one {# object is} other {# objecten zijn}} ook buiten {place} gemaakt. Die plaatsen staan niet op de kaart."
+    "elsewhere": "{count, plural, one {# object is} other {# objecten zijn}} ook buiten {place} gemaakt. Die plaatsen staan niet op de kaart.",
+    "perMillennium": "per millennium"
   }
 }

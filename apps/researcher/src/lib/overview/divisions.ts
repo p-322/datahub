@@ -8,6 +8,9 @@
 // - Decades in the core; years in the shortest run of decades holding 50%
 //   of the core, cut down around its busiest decade to stay within the
 //   budget, and left out when not even one decade of years fits.
+// - Longer than 2,000 years: millennia before the earliest millennium
+//   holding 1% of the objects, never after it (owner, 2026-12-14); the rules
+//   above from there on.
 // - Each part as wide as its share of the objects, at least 12%.
 // Ties go to the run with more objects, then to the earlier one.
 // The owner agreed "300 years" for "no centuries"; built as 200 so that his
@@ -19,7 +22,7 @@ export interface YearCount {
 }
 
 export interface Part {
-  step: 1 | 10 | 100;
+  step: 1 | 10 | 100 | 1000;
   // First and last year, both inclusive.
   from: number;
   to: number;
@@ -33,6 +36,8 @@ const minShare = 0.12;
 const yearsOnly = 30;
 const noCenturies = 200;
 const coreShare = 0.8;
+const millenniaAfter = 2000;
+const millenniumShare = 0.01;
 const yearShare = 0.5;
 
 const floorTo = (year: number, step: number) => Math.floor(year / step) * step;
@@ -93,26 +98,39 @@ export function divisions({
     d => d.count > 0 && d.year + 9 >= from && d.year <= to
   );
   const total = dated.reduce((a, d) => a + d.count, 0);
-  const raw: {step: 1 | 10 | 100; from: number; to: number}[] = [];
+  const raw: {step: 1 | 10 | 100 | 1000; from: number; to: number}[] = [];
 
   if (to - from + 1 <= yearsOnly) {
     raw.push({step: 1, from, to});
   } else if (total === 0) {
     raw.push({step: to - from + 1 > noCenturies ? 100 : 10, from, to});
   } else {
-    let coreFrom = from;
+    // Millennia first, where the period is long enough: up to the earliest
+    // millennium with 1% of the objects.
+    let lo = from;
+    if (to - from + 1 > millenniaAfter) {
+      const dense = bucketsOf(dated, 1000, from, to).find(
+        m => m.count >= millenniumShare * total
+      );
+      if (dense && dense.year > from) {
+        raw.push({step: 1000, from, to: dense.year - 1});
+        lo = dense.year;
+      }
+    }
+    let coreFrom = lo;
     let coreTo = to;
-    if (to - from + 1 > noCenturies) {
-      const centuries = bucketsOf(dated, 100, from, to);
+    if (to - lo + 1 > noCenturies) {
+      const centuries = bucketsOf(dated, 100, lo, to);
       const [i, j] = shortestRun(
         centuries.map(c => c.count),
         coreShare
       );
-      coreFrom = Math.max(from, centuries[i].year);
+      coreFrom = Math.max(lo, centuries[i].year);
       coreTo = Math.min(to, centuries[j].year + 99);
     }
     const outside =
-      (coreFrom > from ? stepsBetween(100, from, coreFrom - 1) : 0) +
+      (lo > from ? stepsBetween(1000, from, lo - 1) : 0) +
+      (coreFrom > lo ? stepsBetween(100, lo, coreFrom - 1) : 0) +
       (coreTo < to ? stepsBetween(100, coreTo + 1, to) : 0);
     const inCore = bucketsOf(dated, 10, coreFrom, coreTo);
     const yearsOf = (i: number, j: number) => ({
@@ -152,7 +170,7 @@ export function divisions({
     }
     const fits = stepsWith(i, j) <= stepBudget;
     const years = fits ? yearsOf(i, j) : null;
-    if (coreFrom > from) raw.push({step: 100, from, to: coreFrom - 1});
+    if (coreFrom > lo) raw.push({step: 100, from: lo, to: coreFrom - 1});
     if (years) {
       if (years.from > coreFrom)
         raw.push({step: 10, from: coreFrom, to: years.from - 1});

@@ -2,7 +2,10 @@
 // fixed for the collection and computed from its counts per century: by
 // year for the most recent centuries that together hold 80% of the dated
 // objects; by decade back to the earliest century holding at least 1%; by
-// century before that. Each stretch as wide as its share of the objects,
+// century before that, back to the earliest millennium holding at least 1%,
+// and by millennium before that where the centuries would otherwise run for
+// more than 2,000 years (millennia added by the owner on 2026-12-14). Each
+// stretch as wide as its share of the objects,
 // but at least 16% of the track and one pixel per step on a 300-pixel
 // track; the busiest stretch takes the rest. It ends at the current year.
 // Plain functions, used on the server and in the browser.
@@ -15,7 +18,7 @@ export interface Stretch {
   from: number;
   // The first year after the stretch; the last stretch ends at the end year.
   to: number;
-  step: 1 | 10 | 100;
+  step: 1 | 10 | 100 | 1000;
   // Where the stretch starts and ends on the track, from 0 to 1.
   start: number;
   end: number;
@@ -23,6 +26,8 @@ export interface Stretch {
 
 const yearsShare = 0.8;
 const decadesShare = 0.01;
+const centuriesShare = 0.01;
+const millenniaAfter = 2000;
 const minimumWidth = 0.16;
 const trackPixels = 300;
 
@@ -51,9 +56,28 @@ export function buildDateScale(
   const decadesFrom = dense ? dense.year : yearsFrom;
   const first = sorted[0].year;
 
-  const parts: {from: number; to: number; step: 1 | 10 | 100}[] = [];
-  if (first < decadesFrom)
-    parts.push({from: first, to: decadesFrom, step: 100});
+  // By millennium: before the earliest millennium holding 1%, where the
+  // centuries would run for more than 2,000 years.
+  const millennia = new Map<number, number>();
+  for (const c of sorted) {
+    const m = Math.floor(c.year / 1000) * 1000;
+    millennia.set(m, (millennia.get(m) ?? 0) + c.count);
+  }
+  const denseMillennium = [...millennia.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .find(([, count]) => count / total >= centuriesShare)?.[0];
+  const centuriesFrom =
+    decadesFrom - first > millenniaAfter &&
+    denseMillennium !== undefined &&
+    denseMillennium > first
+      ? Math.min(denseMillennium, decadesFrom)
+      : first;
+
+  const parts: {from: number; to: number; step: 1 | 10 | 100 | 1000}[] = [];
+  if (first < centuriesFrom)
+    parts.push({from: first, to: centuriesFrom, step: 1000});
+  if (centuriesFrom < decadesFrom)
+    parts.push({from: centuriesFrom, to: decadesFrom, step: 100});
   if (decadesFrom < yearsFrom)
     parts.push({from: decadesFrom, to: yearsFrom, step: 10});
   parts.push({from: yearsFrom, to: options.endYear, step: 1});

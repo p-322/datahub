@@ -282,6 +282,7 @@ describe('the overview request', () => {
       [10, 1890, 1901],
     ]);
     expect(body.years).toEqual(years);
+    expect(body.millennia).toEqual([]);
   });
 
   it("runs an open period to the search's first and last dated decade", async () => {

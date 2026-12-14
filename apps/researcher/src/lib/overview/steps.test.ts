@@ -89,6 +89,29 @@ describe('the steps', () => {
   });
 });
 
+describe('the steps by millennium', () => {
+  it('are millennia, counted from the millennia the server sends', () => {
+    const steps = timeSteps({
+      parts: [part(1000 as 1, -8000, -1, 0, 0.2), part(100, 0, 99, 0.2, 1)],
+      millennia: [bucket(-8000, 25), bucket(-1000, 967)],
+      centuries: [bucket(0, 9)],
+      decades: [],
+      years: [],
+    });
+    expect(steps.map(s => [s.size, s.from, s.to, s.count])).toEqual([
+      [1000, -8000, -7001, 25],
+      [1000, -7000, -6001, 0],
+      [1000, -6000, -5001, 0],
+      [1000, -5000, -4001, 0],
+      [1000, -4000, -3001, 0],
+      [1000, -3000, -2001, 0],
+      [1000, -2000, -1001, 0],
+      [1000, -1000, -1, 967],
+      [100, 0, 99, 9],
+    ]);
+  });
+});
+
 describe('the track', () => {
   const parts = [part(10, 1850, 1899, 0, 0.4), part(1, 1900, 1919, 0.4, 1)];
   const steps = () => timeSteps({parts, centuries: [], decades: [], years: []});

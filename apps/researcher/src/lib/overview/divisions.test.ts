@@ -6,7 +6,9 @@ import {divisions, stepBudget} from './divisions';
 // 80% of the objects; decades inside it; years in the shortest run of
 // decades holding 50% of the core, cut down around its busiest decade to
 // stay within the budget. 30 years or less: all years; 300 or less: no
-// centuries. Each part as wide as its share of the objects, at least 12%.
+// centuries. Periods longer than 2,000 years: millennia before the earliest
+// millennium holding at least 1% of the objects (owner, 2026-12-14; never
+// after it). Each part as wide as its share of the objects, at least 12%.
 
 const d = (year: number, count: number) => ({year, count});
 const kinds = (parts: ReturnType<typeof divisions>) =>
@@ -105,12 +107,50 @@ describe('the divisions of the slider', () => {
   });
 
   it('have no years when not even one decade of them fits', () => {
+    // 2,000 years, evenly filled: the core is sixteen centuries, 160
+    // decades, already past the budget.
     const flat = [];
-    for (let y = -6000; y < 1800; y += 100) flat.push(d(y, 1));
-    for (let y = 1800; y < 2000; y += 10) flat.push(d(y, 100));
-    const parts = divisions({period: {from: -6000, to: 2026}, decades: flat});
+    for (let y = 0; y < 2000; y += 10) flat.push(d(y, 10));
+    const parts = divisions({period: {from: 0, to: 1999}, decades: flat});
     expect(parts.some(p => p.step === 1)).toBe(false);
+    expect(parts.some(p => p.step === 1000)).toBe(false);
     expect(parts.some(p => p.step === 10)).toBe(true);
+  });
+
+  // Version 2's counts per millennium, measured by the owner on 2026-12-14.
+  const millennia = [
+    d(-8000, 25),
+    d(-7000, 14),
+    d(-6000, 59),
+    d(-5000, 11),
+    d(-4000, 12),
+    d(-3000, 37),
+    d(-2000, 170),
+    d(-1000, 967),
+    ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(y => d(y, 660)),
+    d(1700, 30000),
+    d(1800, 60000),
+    d(1900, 100000),
+    d(2000, 4587),
+  ];
+
+  it('are millennia before the earliest millennium with 1% of the objects', () => {
+    const parts = divisions({
+      period: {from: -8000, to: 2026},
+      decades: millennia,
+    });
+    expect(kinds(parts)[0]).toEqual([1000, -8000, -1]);
+    expect(parts[1].from).toBe(0);
+    expect(parts.slice(1).some(p => p.step === 1000)).toBe(false);
+    expect(stepsIn(parts)).toBeLessThanOrEqual(stepBudget);
+  });
+
+  it('have no millennia for 2,000 years or less', () => {
+    const parts = divisions({
+      period: {from: 27, to: 2026},
+      decades: millennia,
+    });
+    expect(parts.some(p => p.step === 1000)).toBe(false);
   });
 
   it('are plain decades or centuries when nothing is dated', () => {

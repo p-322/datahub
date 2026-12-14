@@ -5,7 +5,9 @@ import {buildDateScale, positionOfYear, yearAtPosition} from './date-scale';
 // for the collection and computed from its counts per century: by year for
 // the most recent centuries that together hold 80% of the dated objects; by
 // decade back to the earliest century holding at least 1%; by century before
-// that. Each stretch as wide as its share of the objects, but at least 16% of
+// that, back to the earliest millennium holding at least 1%; by millennium
+// before that, where it would otherwise run by century for more than 2,000
+// years (millennia added by the owner on 2026-12-14). Each stretch as wide as its share of the objects, but at least 16% of
 // the track and one pixel per step on a 300-pixel track; the busiest stretch
 // takes the rest. It ends at the current year.
 
@@ -70,20 +72,21 @@ const steps = (scale: ReturnType<typeof buildDateScale>) =>
 describe('the scale on version 2', () => {
   const scale = buildDateScale(v2, {endYear: 2026});
 
-  it('by century from 3500 BCE, by decade from 1000, by year from 1800 to this year', () => {
+  it('by millennium from 3500 BCE, by century from 0, by decade from 1000, by year from 1800 to this year', () => {
     expect(steps(scale)).toEqual([
-      {from: -3500, to: 1000, step: 100},
+      {from: -3500, to: 0, step: 1000},
+      {from: 0, to: 1000, step: 100},
       {from: 1000, to: 1800, step: 10},
       {from: 1800, to: 2026, step: 1},
     ]);
   });
 
-  it('16% for the centuries, a pixel per decade for the decades, the rest for the years', () => {
+  it('16% each for the millennia and the centuries, a pixel per decade for the decades, the rest for the years', () => {
     expect(scale.map(s => Math.round((s.end - s.start) * 1000) / 10)).toEqual([
-      16, 26.7, 57.3,
+      16, 16, 26.7, 41.3,
     ]);
     expect(scale[0].start).toBe(0);
-    expect(scale[2].end).toBe(1);
+    expect(scale[3].end).toBe(1);
   });
 });
 
@@ -115,6 +118,47 @@ describe('other collections', () => {
     ]);
   });
 
+  // Version 2's counts per millennium, measured by the owner on 2026-12-14,
+  // each put in the millennium's first century (the first millennium CE
+  // spread over its centuries).
+  it('back to 8000 BCE: by millennium before year 0', () => {
+    const scale = buildDateScale(
+      [
+        [-8000, 25],
+        [-7000, 14],
+        [-6000, 59],
+        [-5000, 11],
+        [-4000, 12],
+        [-3000, 37],
+        [-2000, 170],
+        [-1000, 967],
+        ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(y => [y, 660]),
+        [1600, 3000],
+        [1700, 31580],
+        [1800, 60000],
+        [1900, 100000],
+        [2000, 4587],
+      ].map(([year, count]) => ({year, count})),
+      {endYear: 2026}
+    );
+    expect(steps(scale)[0]).toEqual({from: -8000, to: 0, step: 1000});
+    expect(steps(scale)[1]).toMatchObject({from: 0, step: 100});
+  });
+
+  it('centuries for 2,000 years or less before them: no millennia', () => {
+    const scale = buildDateScale(
+      [
+        {year: -500, count: 30},
+        {year: 1000, count: 100},
+        {year: 1700, count: 100},
+        {year: 1800, count: 2000},
+        {year: 1900, count: 4000},
+      ],
+      {endYear: 2026}
+    );
+    expect(steps(scale)[0]).toEqual({from: -500, to: 1000, step: 100});
+  });
+
   it('no dated objects: no scale', () => {
     expect(buildDateScale([], {endYear: 2026})).toEqual([]);
   });
@@ -126,8 +170,9 @@ describe('positions on the track', () => {
   it('run from 0 to 1, in order of the years', () => {
     expect(positionOfYear(scale, -3500)).toBe(0);
     expect(positionOfYear(scale, 2026)).toBe(1);
-    expect(positionOfYear(scale, 1000)).toBeCloseTo(0.16);
-    expect(positionOfYear(scale, 1800)).toBeCloseTo(0.4267, 3);
+    expect(positionOfYear(scale, 0)).toBeCloseTo(0.16);
+    expect(positionOfYear(scale, 1000)).toBeCloseTo(0.32);
+    expect(positionOfYear(scale, 1800)).toBeCloseTo(0.5867, 3);
   });
 
   it('a year beyond the scale sits at its end', () => {
@@ -135,12 +180,14 @@ describe('positions on the track', () => {
     expect(positionOfYear(scale, 2050)).toBe(1);
   });
 
-  it('dragging snaps to the step of the stretch: years, decades, centuries', () => {
+  it('dragging snaps to the step of the stretch: years, decades, centuries, millennia', () => {
     expect(yearAtPosition(scale, positionOfYear(scale, 1873) + 0.0001)).toBe(
       1873
     );
     expect(yearAtPosition(scale, positionOfYear(scale, 1754))).toBe(1750);
-    expect(yearAtPosition(scale, positionOfYear(scale, -260))).toBe(-300);
+    expect(yearAtPosition(scale, positionOfYear(scale, 260))).toBe(300);
+    // From the stretch's start, 3500 BCE, a thousand years at a time.
+    expect(yearAtPosition(scale, positionOfYear(scale, -2400))).toBe(-2500);
   });
 
   it('the ends of the track are the ends of the scale', () => {

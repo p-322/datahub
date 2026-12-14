@@ -150,6 +150,8 @@ describe('the steps of a search at one level', () => {
       },
     ]);
     expect(result.centuries[0]).toMatchObject({year: 1800, count: 42});
+    // Millennia (owner, 2026-12-14): absent from this reply, so none.
+    expect(result.millennia).toEqual([]);
 
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body).toMatchObject({size: 0, query});
@@ -171,6 +173,38 @@ describe('the steps of a search at one level', () => {
         field: 'facets.publisher.nl',
       });
     }
+  });
+
+  it('counts per millennium too, with places and museums', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: []},
+          centuries: {buckets: []},
+          millennia: {buckets: [step(-8000, 25)]},
+        },
+      })
+    );
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: 'Asia',
+    });
+    expect(result.millennia).toEqual([
+      {
+        year: -8000,
+        count: 25,
+        places: [{path: 'Asia|South-eastern Asia', count: 25}],
+        museums: [{name: 'Wereldmuseum', count: 25}],
+      },
+    ]);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.millennia.histogram).toEqual({
+      field: 'facets.yearCreatedStart',
+      interval: 1000,
+      min_doc_count: 1,
+    });
   });
 
   it('takes the top of the tree when there is no level', async () => {

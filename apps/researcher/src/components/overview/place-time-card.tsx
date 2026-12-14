@@ -41,6 +41,7 @@ export interface PlaceTimeData {
   decades: StepBucket[];
   centuries: StepBucket[];
   years?: StepBucket[];
+  millennia?: StepBucket[];
   period: {from: number; to: number};
   parts: Part[];
 }
@@ -96,6 +97,7 @@ function usePeriod(data: PlaceTimeData) {
       decades: data.decades,
       centuries: data.centuries,
       years: data.years ?? [],
+      millennia: data.millennia ?? [],
     });
     return {
       period: data.period,
@@ -491,7 +493,9 @@ export function PlaceTimeCard({
                         ? 'perYear'
                         : part.step === 10
                           ? 'perDecade'
-                          : 'perCentury'
+                          : part.step === 100
+                            ? 'perCentury'
+                            : 'perMillennium'
                     )}
                   </span>
                 </span>

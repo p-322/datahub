@@ -54,6 +54,25 @@ interface Bar {
 function barsFor(scale: Stretch[], histogram: DateHistogram): Bar[] {
   const end = scale[scale.length - 1].to;
   return scale.flatMap(stretch => {
+    // A bar per millennium: the sum of its centuries, cut to the stretch
+    // (millennia added by the owner on 2026-12-14).
+    if (stretch.step === 1000) {
+      const sums = new Map<number, number>();
+      for (const c of histogram.centuries) {
+        if (c.year < stretch.from || c.year >= stretch.to || c.count <= 0)
+          continue;
+        const m = Math.floor(c.year / 1000) * 1000;
+        sums.set(m, (sums.get(m) ?? 0) + c.count);
+      }
+      return [...sums.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([m, count]) => ({
+          from: Math.max(m, stretch.from),
+          to: Math.min(m + 999, stretch.to - 1, end),
+          count,
+          perDecade: count / 100,
+        }));
+    }
     const centuries = stretch.step === 100;
     const width = centuries ? 100 : 10;
     return (centuries ? histogram.centuries : histogram.decades)

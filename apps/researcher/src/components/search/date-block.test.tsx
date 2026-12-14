@@ -233,3 +233,62 @@ describe('the date block', () => {
     );
   });
 });
+
+// Millennia below centuries (owner, 2026-12-14): a bar per millennium, its
+// count the sum of its centuries, per decade a hundredth of it.
+describe('the date block back to 3500 BCE', () => {
+  const old = buildDateScale(
+    [
+      {year: -3500, count: 9},
+      {year: -2500, count: 3},
+      {year: -1500, count: 13},
+      {year: -500, count: 111},
+      ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900].map(year => ({
+        year,
+        count: 900,
+      })),
+      ...[1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700].map(year => ({
+        year,
+        count: 3000,
+      })),
+      {year: 1800, count: 58190},
+      {year: 1900, count: 129807},
+    ],
+    {endYear: 2026}
+  );
+
+  it('draws a bar per millennium before the centuries', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DateBlock
+          scale={old}
+          histogram={{
+            decades: [],
+            centuries: [
+              {year: -3500, count: 9},
+              {year: -2500, count: 3},
+              {year: -1500, count: 13},
+              {year: -500, count: 111},
+              {year: 0, count: 900},
+            ],
+            undated: 0,
+          }}
+          chips={[hoed]}
+          onChipsChange={onChipsChange}
+        />
+      </NextIntlClientProvider>
+    );
+    const bars = screen.getAllByTestId('date-bar');
+    expect(bars.slice(0, 5).map(b => b.getAttribute('aria-label'))).toEqual([
+      '3500 BCE–3001 BCE: 9',
+      '3000 BCE–2001 BCE: 3',
+      '2000 BCE–1001 BCE: 13',
+      '1000 BCE–1 BCE: 111',
+      '0–99: 900',
+    ]);
+    expect(
+      bars.slice(0, 4).map(b => b.getAttribute('data-per-decade'))
+      // Rounded to one decimal, as every bar's attribute is.
+    ).toEqual(['0.1', '0', '0.1', '1.1']);
+  });
+});

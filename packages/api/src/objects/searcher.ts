@@ -614,7 +614,8 @@ export class HeritageObjectSearcher {
     };
   }
 
-  // Per decade and per century of the start year, and per year over
+  // Per millennium, per century and per decade of the start year, and per
+  // year over
   // `years`: the counts per place one level below `level` and per museum
   // (spec of 2026-12-14). With `outside`, the paths outside the chosen place,
   // also how many objects have one of them.
@@ -625,6 +626,7 @@ export class HeritageObjectSearcher {
       years?: {from: number; to: number};
     }
   ): Promise<{
+    millennia: OverviewStep[];
     decades: OverviewStep[];
     centuries: OverviewStep[];
     years: OverviewStep[];
@@ -672,6 +674,7 @@ export class HeritageObjectSearcher {
         aggregations: z.object({
           decades: buckets,
           centuries: buckets,
+          millennia: buckets.optional(),
           years: z.object({y: buckets}).optional(),
           elsewhere: z.object({doc_count: z.number()}).optional(),
         }),
@@ -683,6 +686,7 @@ export class HeritageObjectSearcher {
           aggs: {
             decades: per(10),
             centuries: per(100),
+            millennia: per(1000),
             ...(years === undefined
               ? {}
               : {
@@ -717,6 +721,9 @@ export class HeritageObjectSearcher {
     return {
       decades: toSteps(raw.aggregations.decades),
       centuries: toSteps(raw.aggregations.centuries),
+      millennia: raw.aggregations.millennia
+        ? toSteps(raw.aggregations.millennia)
+        : [],
       years: raw.aggregations.years ? toSteps(raw.aggregations.years.y) : [],
       elsewhere: raw.aggregations.elsewhere?.doc_count ?? 0,
     };

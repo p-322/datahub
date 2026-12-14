@@ -420,6 +420,24 @@ describe('the bars over the slider', () => {
 // only", the map also gets each place's count one step back (drawn at 50%)
 // and two steps back (25%), so a place does not blink off, and an empty step
 // does not empty the map. The bars of those two steps fade likewise.
+describe('millennia on the slider', () => {
+  it('names a part by millennium, and its step before the common era', () => {
+    show({
+      data: {
+        ...data,
+        millennia: [step(-8000, 2, 0, [['Wereldmuseum', 2]])],
+        decades: [],
+        period: {from: -8000, to: -6001},
+        parts: [{step: 1000 as 1, from: -8000, to: -6001, start: 0, end: 1}],
+      },
+    });
+    expect(screen.getByText('per millennium')).toBeTruthy();
+    expect(screen.getByTestId('step-label').textContent).toBe(
+      '8000 BCE–7001 BCE'
+    );
+  });
+});
+
 describe('the steps just passed', () => {
   const trailOf = (name: RegExp) =>
     screen.getByRole('button', {name}).dataset.trail;
