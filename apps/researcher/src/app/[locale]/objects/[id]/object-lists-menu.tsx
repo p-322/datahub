@@ -4,11 +4,8 @@ import {useTranslations} from 'next-intl';
 import {useState, useEffect, useTransition} from 'react';
 import {CheckIcon} from '@heroicons/react/24/outline';
 import {useUser} from '@/lib/user/hooks';
-import {
-  getCommunityLists,
-  addObjectToList,
-  deleteObjectFromList,
-} from './actions';
+import {getCommunityLists} from './actions';
+import {addObjectToList, removeObjectFromList} from '@/lib/lists/actions';
 import {ObjectList} from '@p-322/database';
 import {useNotifications} from '@p-322/ui';
 import {Link} from '@/navigation';
@@ -20,7 +17,6 @@ import PopoverMenu from '@/components/popover';
 interface CommunityMenuItemsProps {
   communityId: string;
   objectId: string;
-  userId: string;
   setSelectedCommunityId: (id: string) => void;
   canAddList: boolean;
 }
@@ -28,7 +24,6 @@ interface CommunityMenuItemsProps {
 function CommunityMenuItems({
   communityId,
   objectId,
-  userId,
   setSelectedCommunityId,
   canAddList,
 }: CommunityMenuItemsProps) {
@@ -48,14 +43,11 @@ function CommunityMenuItems({
 
     if (isEmptyList) {
       try {
-        await addObjectToList({
-          objectItem: {
-            objectIri: objectId,
-            objectListId: objectList.id,
-            createdBy: userId,
-          },
-          communityId,
+        const answer = await addObjectToList({
+          objectListId: objectList.id,
+          objectIri: objectId,
         });
+        if (!answer.ok) throw new Error(answer.reason);
 
         addNotification({
           id: 'objectList.added.success',
@@ -73,7 +65,10 @@ function CommunityMenuItems({
       }
     } else {
       try {
-        await deleteObjectFromList(objectList.objects![0].id, communityId);
+        const answer = await removeObjectFromList({
+          itemId: objectList.objects![0].id,
+        });
+        if (!answer.ok) throw new Error(answer.reason);
 
         addNotification({
           id: 'objectList.removed.success',
@@ -163,13 +158,12 @@ function SignedInMenu({objectId, setSelectedCommunityId}: SignedInMenuProps) {
             {membership.community!.name}
           </div>
           <CommunityMenuItems
-            userId={user!.id}
             communityId={membership.community!.id}
             objectId={objectId}
             setSelectedCommunityId={setSelectedCommunityId}
-            canAddList={membership.permissions.includes(
-              'org:sys_profile:manage'
-            )}
+            // Every member may make a list (decided by the owner on
+            // 2026-12-14).
+            canAddList={true}
           />
         </div>
       ))}

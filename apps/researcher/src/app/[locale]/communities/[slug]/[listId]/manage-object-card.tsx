@@ -1,21 +1,30 @@
-import heritageObjects from '@/lib/heritage-objects-instance';
-import {LocaleEnum} from '@/definitions';
+import type {HeritageObject} from '@p-322/api';
 import {DeleteObjectButton} from './buttons';
 import ImageWithFallback from '@/components/image-with-fallback';
-import {getLocale, getTranslations} from 'next-intl/server';
+import {getTranslations} from 'next-intl/server';
 
+// The object is fetched with the rest of its page (lib/lists/list-page.ts).
+// An object the index no longer holds is shown by its address, so it can
+// still be removed from the list.
 interface Props {
   objectIri: string;
+  object: HeritageObject | undefined;
   id: number;
 }
 
-export default async function ManageObjectCard({objectIri, id}: Props) {
+export default async function ManageObjectCard({objectIri, object, id}: Props) {
   const t = await getTranslations('HeritageObjectCard');
-  const locale = (await getLocale()) as LocaleEnum;
-  const object = await heritageObjects.getById({id: objectIri, locale});
 
   if (!object) {
-    return null;
+    return (
+      <div className="flex flex-row justify-start items-center gap-4 border-t border-neutral-200 py-3">
+        <div className="w-20" />
+        <div className="text-sm text-neutral-600 break-all">{objectIri}</div>
+        <div className="md:py-2 grow flex justify-end">
+          <DeleteObjectButton id={id} />
+        </div>
+      </div>
+    );
   }
 
   const imageUrl =

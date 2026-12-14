@@ -827,5 +827,26 @@
     "order": "Het beginjaar ligt na het eindjaar.",
     "bce": "{year} v.Chr.",
     "bars": "Objecten per decennium, naar het beginjaar van hun datering"
+  },
+  "AddToList": {
+    "button": "Aan lijst toevoegen",
+    "disabledReason": "Log in en word lid van een gemeenschap om objecten aan een lijst toe te voegen",
+    "heading": "{count, plural, one {# object} other {# objecten}} aan een lijst toevoegen",
+    "loading": "Je lijsten worden geladen…",
+    "noLists": "Nog geen lijsten",
+    "newList": "Nieuwe lijst",
+    "newListName": "Naam van de nieuwe lijst",
+    "create": "Maken en toevoegen",
+    "tooMany": "Verfijn je zoekopdracht tot 10.000 objecten of minder om ze aan een lijst toe te voegen.",
+    "question": "{count, plural, one {# object} other {# objecten}} toevoegen aan “{name}”?",
+    "alreadyIn": "{count, plural, one {# staat} other {# staan}} er al in.",
+    "add": "Toevoegen",
+    "cancel": "Annuleren",
+    "added": "{count, plural, one {# object} other {# objecten}} toegevoegd aan “{name}”.",
+    "wereAlreadyIn": "{count, plural, one {# stond} other {# stonden}} er al in.",
+    "open": "Lijst openen",
+    "undo": "Ongedaan maken",
+    "undone": "Ongedaan gemaakt: {count, plural, one {# object} other {# objecten}} uit “{name}” gehaald.",
+    "error": "De objecten konden niet worden toegevoegd. Probeer het opnieuw."
   }
 }

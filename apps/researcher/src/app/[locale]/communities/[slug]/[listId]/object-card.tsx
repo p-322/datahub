@@ -1,16 +1,13 @@
-import heritageObjects from '@/lib/heritage-objects-instance';
+import type {HeritageObject} from '@p-322/api';
 import HeritageObjectCard from './heritage-object-card';
-import {LocaleEnum} from '@/definitions';
-import {getLocale} from 'next-intl/server';
 
+// The object is fetched with the rest of its page (lib/lists/list-page.ts),
+// not by the card itself.
 interface Props {
-  objectIri: string;
+  object: HeritageObject | undefined;
 }
 
-export default async function ObjectCard({objectIri}: Props) {
-  const locale = (await getLocale()) as LocaleEnum;
-  const object = await heritageObjects.getById({id: objectIri, locale});
-
+export default function ObjectCard({object}: Props) {
   if (!object) {
     return null;
   }

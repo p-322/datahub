@@ -24,7 +24,12 @@ import {
   TreeFacet,
   Paginator,
 } from '@p-322/ui/list';
-import {SmallScreenSubMenu, SubMenuButton, SubMenuDialog} from '@p-322/ui';
+import {
+  Notifications,
+  SmallScreenSubMenu,
+  SubMenuButton,
+  SubMenuDialog,
+} from '@p-322/ui';
 import {AdjustmentsHorizontalIcon} from '@heroicons/react/20/solid';
 import {ElementType, Fragment, ReactNode} from 'react';
 import {unstable_cache} from 'next/cache';
@@ -43,6 +48,7 @@ import {
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
 import {SearchHelp} from '@/components/search/search-help';
 import {DownloadMenu} from '@/components/search/download-menu';
+import {AddToListMenu} from '@/components/search/add-to-list-menu';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
@@ -351,11 +357,16 @@ export default async function SearchResults({searchParams = {}}: Props) {
                     hasSearch={chips.length > 0}
                   />
                 </div>
-                {/* <SettingsButton>{t('addObjectsToList')}</SettingsButton> */}
-                <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+                {/* Four buttons: two by two on a phone, in a row above. */}
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                   <ConnectedSortMenu />
                   <ConnectedViewMenu />
                   <DownloadMenu
+                    total={searchResult.totalCount}
+                    query={downloadQuery(searchParams)}
+                  />
+                  {/* Request 6 (decided by the owner on 2026-12-14). */}
+                  <AddToListMenu
                     total={searchResult.totalCount}
                     query={downloadQuery(searchParams)}
                   />
@@ -374,6 +385,7 @@ export default async function SearchResults({searchParams = {}}: Props) {
               />
               <ResultsOverview hasSearch={chips.length > 0} cards={[]} />
             </div>
+            <Notifications prefixFilters={['addToList']} />
             <HeritageObjectList
               heritageObjects={searchResult.heritageObjects}
               totalCount={searchResult.totalCount}

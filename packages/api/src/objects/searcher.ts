@@ -495,6 +495,45 @@ export class HeritageObjectSearcher {
     };
   }
 
+  // The ids of a search, to add them to a list (request 6, decided by the
+  // owner on 2026-12-14): the same query as the results page, without its
+  // facets. First the count; the ids only when no more than max, in one
+  // request (10,000 is Elasticsearch's own window).
+  async idsOfSearch(
+    options: SearchOptions & {max: number}
+  ): Promise<{total: number; ids: string[] | undefined}> {
+    const {max, ...rest} = options;
+    const opts = searchOptionsSchema.parse(rest);
+    const {query} = this.buildRequest(opts);
+
+    const counted = exportHitsSchema.parse(
+      await this.client.search<unknown>({
+        track_total_hits: true,
+        size: 0,
+        query,
+      })
+    );
+    const total = counted.hits.total.value;
+    if (total > max) return {total, ids: undefined};
+    if (total === 0) return {total, ids: []};
+
+    const fetched = z
+      .object({
+        hits: z.object({
+          hits: z.array(z.object({_source: z.object({id: z.string()})})),
+        }),
+      })
+      .parse(
+        await this.client.search<unknown>({
+          track_total_hits: true,
+          size: total,
+          _source: ['id'],
+          query,
+        })
+      );
+    return {total, ids: fetched.hits.hits.map(hit => hit._source.id)};
+  }
+
   // The whole collection's counts by decade and century, for the scale of
   // the date slider (spec of 2026-12-12).
   async collectionDating(): Promise<{

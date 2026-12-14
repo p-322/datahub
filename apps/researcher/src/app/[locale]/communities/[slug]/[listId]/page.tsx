@@ -12,28 +12,34 @@ import {
   SlideOutButton,
   SlideOutClosed,
 } from '@p-322/ui';
-import Protect from '@/lib/community/protect';
 import {InformationCircleIcon, XMarkIcon} from '@heroicons/react/24/outline';
 import ManageObjectCard from './manage-object-card';
 import EditObjectListForm from '@/components/object-list-form/edit-form';
 import {DeleteListButton} from './buttons';
+import {ListPager} from './list-pager';
+import {ProtectList} from '@/lib/lists/protect-list';
+import {listPage, pageFromSearchParams} from '@/lib/lists/list-page';
 
 interface Props {
   params: {
+    locale: string;
     slug: string;
     listId: string;
   };
+  searchParams: {page?: string | string[]};
 }
 
 const slideOutEditId = 'edit-list';
 const slideOutManageItemsId = 'manage-items';
 
-export default async function Page({params}: Props) {
+export default async function Page({params, searchParams}: Props) {
   const t = await getTranslations('ObjectList');
 
   let objectList;
   try {
-    objectList = await objectListDb.find(+params.listId);
+    // The list without its objects: those come a page at a time (request
+    // 6, decided by the owner on 2026-12-14).
+    objectList = await objectListDb.get(+params.listId);
   } catch (err) {
     console.error(err);
     return <ErrorMessage error={t('error')} />;
@@ -53,6 +59,18 @@ export default async function Page({params}: Props) {
   if (!community) {
     // Todo loading
     return null;
+  }
+
+  let page;
+  try {
+    page = await listPage({
+      objectListId: objectList.id,
+      page: pageFromSearchParams(searchParams),
+      locale: params.locale,
+    });
+  } catch (err) {
+    console.error(err);
+    return <ErrorMessage error={t('error')} />;
   }
 
   return (
@@ -89,9 +107,13 @@ export default async function Page({params}: Props) {
                       {objectList.name}
                     </h1>
                     <div>
-                      <Protect
+                      {/* Renaming and deleting: the list's maker or the
+                          administrator (decided by the owner on
+                          2026-12-14). */}
+                      <ProtectList
                         communityId={community.id}
-                        permission="org:sys_profile:manage"
+                        createdBy={objectList.createdBy}
+                        right="rename"
                       >
                         <SlideOutButton
                           id={slideOutEditId}
@@ -101,7 +123,7 @@ export default async function Page({params}: Props) {
                           <PencilSquareIcon className="w-4 h-4 fill-neutral-500" />
                           {t('editButton')}
                         </SlideOutButton>
-                      </Protect>
+                      </ProtectList>
                     </div>
                   </div>
                   <p className="mb-4 max-w-3xl">{objectList.description}</p>
@@ -133,10 +155,9 @@ export default async function Page({params}: Props) {
         </div>
 
         <div className="max-w-[1800px] mx-auto px-10">
-          <Protect
-            communityId={community.id}
-            permission="org:sys_profile:manage"
-          >
+          {/* Removing objects: any member (decided by the owner on
+              2026-12-14). */}
+          <ProtectList communityId={community.id} right="remove">
             <SlideOutClosed id={slideOutManageItemsId}>
               <div className="flex justify-end w-full mt-16 lg:mt-0 ">
                 <SlideOutButton
@@ -166,9 +187,9 @@ export default async function Page({params}: Props) {
                 </div>
               </div>
             </SlideOut>
-          </Protect>
+          </ProtectList>
 
-          {objectList.objects.length === 0 ? (
+          {page.total === 0 ? (
             <div className="bg-accent-100 px-4 py-8 rounded max-w-3xl">
               <div className="pb-4">
                 <InformationCircleIcon className="w-6 h-6 stroke-neutral-800" />
@@ -183,33 +204,36 @@ export default async function Page({params}: Props) {
             <>
               <div className="flex flex-col md:flex-row md:justify-between md:items-center mt-4">
                 <h2 className="text-xl" tabIndex={0}>
-                  {t('objectCount', {count: objectList.objects.length})}
+                  {t('objectCount', {count: page.total})}
                 </h2>
               </div>
 
               <SlideOutClosed id={slideOutManageItemsId}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-6 mt-6">
-                  {objectList.objects.map(object => (
-                    <ObjectCard
-                      key={object.objectId}
-                      objectIri={object.objectIri}
-                    />
+                  {page.entries.map(entry => (
+                    <ObjectCard key={entry.itemId} object={entry.object} />
                   ))}
                 </div>
               </SlideOutClosed>
               <SlideOut id={slideOutManageItemsId}>
                 <div className="block">
                   <div className="flex flex-col mt-6">
-                    {objectList.objects.map(object => (
+                    {page.entries.map(entry => (
                       <ManageObjectCard
-                        key={object.objectId}
-                        objectIri={object.objectIri}
-                        id={object.id}
+                        key={entry.itemId}
+                        objectIri={entry.objectIri}
+                        object={entry.object}
+                        id={entry.itemId}
                       />
                     ))}
                   </div>
                 </div>
               </SlideOut>
+              <ListPager
+                page={page.page}
+                pages={page.pages}
+                total={page.total}
+              />
             </>
           )}
         </div>

@@ -60,6 +60,12 @@ export class HeritageObjects {
     return this.heritageObjectSearcher.documentsForExport(options);
   }
 
+  async idsOfSearch(
+    options: Parameters<HeritageObjectSearcher['idsOfSearch']>[0]
+  ) {
+    return this.heritageObjectSearcher.idsOfSearch(options);
+  }
+
   async collectionDating() {
     return this.heritageObjectSearcher.collectionDating();
   }

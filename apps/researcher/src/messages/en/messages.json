@@ -827,5 +827,26 @@
     "order": "The first year is after the last.",
     "bce": "{year} BCE",
     "bars": "Objects per decade, by the year their dating starts"
+  },
+  "AddToList": {
+    "button": "Add to list",
+    "disabledReason": "Sign in and join a community to add objects to a list",
+    "heading": "Add {count, plural, one {# object} other {# objects}} to a list",
+    "loading": "Loading your lists…",
+    "noLists": "No lists yet",
+    "newList": "New list",
+    "newListName": "Name of the new list",
+    "create": "Create and add",
+    "tooMany": "Narrow your search to 10,000 objects or fewer to add them to a list.",
+    "question": "Add {count, plural, one {# object} other {# objects}} to “{name}”?",
+    "alreadyIn": "{count, plural, one {# is} other {# are}} already in it.",
+    "add": "Add",
+    "cancel": "Cancel",
+    "added": "{count, plural, one {# object} other {# objects}} added to “{name}”.",
+    "wereAlreadyIn": "{count, plural, one {# was} other {# were}} already in it.",
+    "open": "Open the list",
+    "undo": "Undo",
+    "undone": "Undone: {count, plural, one {# object} other {# objects}} removed from “{name}”.",
+    "error": "The objects could not be added. Try again."
   }
 }

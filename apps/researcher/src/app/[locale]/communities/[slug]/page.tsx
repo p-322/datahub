@@ -21,6 +21,7 @@ import CommunityProfileModal from './community-profile-modal';
 import EditCommunityForm from './edit-community-form';
 import ToFilteredListButton from '@/components/to-filtered-list-button';
 import Protect from '@/lib/community/protect';
+import {ProtectList} from '@/lib/lists/protect-list';
 import {InformationCircleIcon} from '@heroicons/react/24/outline';
 import SignedIn from '@/lib/community/signed-in';
 
@@ -180,10 +181,9 @@ export default async function CommunityPage({params}: Props) {
               )}
             </div>
             <div>
-              <Protect
-                communityId={community.id}
-                permission="org:sys_profile:manage"
-              >
+              {/* Every member may make a list (decided by the owner on
+                  2026-12-14). */}
+              <ProtectList communityId={community.id} right="create">
                 <SlideOutButton
                   testId="add-object-list-button"
                   id={slideOutFormId}
@@ -191,7 +191,7 @@ export default async function CommunityPage({params}: Props) {
                 >
                   {t('addObjectListButton')}
                 </SlideOutButton>
-              </Protect>
+              </ProtectList>
             </div>
           </div>
 

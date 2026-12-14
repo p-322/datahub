@@ -3,7 +3,7 @@ import {insertObjectItemSchema, insertObjectListSchema} from './db/validation';
 import {sql} from 'drizzle-orm';
 import {db} from './db/connection';
 import {iriToHash} from './iri-to-hash';
-import {DBQueryConfig, eq} from 'drizzle-orm';
+import {DBQueryConfig, and, asc, eq, inArray} from 'drizzle-orm';
 import {ObjectList} from './db/types';
 
 interface Option {
@@ -188,4 +188,145 @@ export async function deleteList(id: number) {
     await tx.delete(objectItems).where(eq(objectItems.objectListId, id));
     await tx.delete(objectLists).where(eq(objectLists.id, id));
   });
+}
+
+// Request 6 (decided by the owner on 2026-12-14): a whole search added to a
+// list, undone, counted; a list and an item read on their own; a list in
+// pages.
+
+// Rows per insert: 1,000 rows of four values stay far below Postgres's
+// 65,535 parameters, and a search holds at most 10,000 objects.
+const batchSize = 1000;
+
+// Adds the objects to the list, all or none. Objects already in the list are
+// skipped (the unique key on object and list); the ids of the rows made are
+// returned, so the add can be undone exactly.
+export async function addObjects({
+  objectListId,
+  objectIris,
+  createdBy,
+}: {
+  objectListId: number;
+  objectIris: string[];
+  createdBy: string;
+}): Promise<{addedIds: number[]}> {
+  if (objectIris.length === 0) return {addedIds: []};
+
+  const rows = objectIris.map(objectIri =>
+    insertObjectItemSchema.parse({
+      objectListId,
+      objectIri,
+      createdBy,
+      objectId: iriToHash(objectIri),
+    })
+  );
+
+  return db.transaction(async tx => {
+    const addedIds: number[] = [];
+    for (let start = 0; start < rows.length; start += batchSize) {
+      const made = await tx
+        .insert(objectItems)
+        .values(rows.slice(start, start + batchSize))
+        .onConflictDoNothing()
+        .returning({id: objectItems.id});
+      addedIds.push(...made.map(row => row.id));
+    }
+    return {addedIds};
+  });
+}
+
+// How many of the objects the list holds already.
+export async function countInList({
+  objectListId,
+  objectIris,
+}: {
+  objectListId: number;
+  objectIris: string[];
+}): Promise<number> {
+  if (objectIris.length === 0) return 0;
+
+  const result = await db
+    .select({count: sql<number>`count(*)::int`.mapWith(Number)})
+    .from(objectItems)
+    .where(
+      and(
+        eq(objectItems.objectListId, objectListId),
+        inArray(objectItems.objectId, objectIris.map(iriToHash))
+      )
+    );
+  return result[0]?.count ?? 0;
+}
+
+// Removes the given items, only where they are in the given list.
+export async function deleteObjects({
+  objectListId,
+  ids,
+}: {
+  objectListId: number;
+  ids: number[];
+}): Promise<void> {
+  if (ids.length === 0) return;
+  await db
+    .delete(objectItems)
+    .where(
+      and(
+        eq(objectItems.objectListId, objectListId),
+        inArray(objectItems.id, ids)
+      )
+    );
+}
+
+// A list without its objects, for checking who may change it.
+export async function get(id: number) {
+  const [list] = await db
+    .select({
+      id: objectLists.id,
+      name: objectLists.name,
+      description: objectLists.description,
+      communityId: objectLists.communityId,
+      createdBy: objectLists.createdBy,
+    })
+    .from(objectLists)
+    .where(eq(objectLists.id, id))
+    .limit(1);
+  return list;
+}
+
+// Which list an item is in.
+export async function findItem(
+  id: number
+): Promise<{id: number; objectListId: number} | undefined> {
+  const [item] = await db
+    .select({id: objectItems.id, objectListId: objectItems.objectListId})
+    .from(objectItems)
+    .where(eq(objectItems.id, id))
+    .limit(1);
+  return item;
+}
+
+// One page of a list's items, in the order they were added, and how many
+// the list holds.
+export async function pageOfList({
+  objectListId,
+  page,
+  size,
+}: {
+  objectListId: number;
+  page: number;
+  size: number;
+}): Promise<{total: number; items: {id: number; objectIri: string}[]}> {
+  const [counted] = await db
+    .select({count: sql<number>`count(*)::int`.mapWith(Number)})
+    .from(objectItems)
+    .where(eq(objectItems.objectListId, objectListId));
+
+  const items = await db
+    .select({id: objectItems.id, objectIri: objectItems.objectIri})
+    .from(objectItems)
+    .where(eq(objectItems.objectListId, objectListId))
+    .orderBy(asc(objectItems.id))
+    .limit(size)
+    .offset((Math.max(1, page) - 1) * size);
+
+  return {total: counted?.count ?? 0, items};
 }

@@ -80,7 +80,7 @@ const tiles: Array<{
     name: "the row where a community's list is managed",
     tile: object => {
       mockObjectForManageCard = object;
-      return ManageObjectCard({objectIri: object.id, id: 1});
+      return ManageObjectCard({objectIri: object.id, object, id: 1});
     },
   },
 ];

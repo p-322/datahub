@@ -3,13 +3,12 @@
 import {useTranslations} from 'next-intl';
 import ObjectListForm from './form';
 import {updateList} from './actions';
-import {ObjectList} from '@p-322/database';
 import {useSlideOut} from '@p-322/ui';
 
 interface ObjectListFormProps {
   communityId: string;
   slideOutId: string;
-  list: ObjectList;
+  list: {id: number; name: string; description: string | null};
 }
 
 export default function EditObjectListForm({

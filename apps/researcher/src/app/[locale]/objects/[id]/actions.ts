@@ -1,8 +1,6 @@
 'use server';
 
-import {getCommunityBySlug} from '@/lib/community/actions';
 import {objectList} from '@p-322/database';
-import {ObjectItemBeingCreated} from '@p-322/database';
 import {revalidatePath} from 'next/cache';
 import {creator} from '@/lib/enricher-instances';
 import {encodeRouteSegment} from '@/lib/clerk-route-segment-transformer';
@@ -14,30 +12,8 @@ export async function getCommunityLists(communityId: string, objectId: string) {
   return objectList.getByCommunityId(communityId, {objectIri: objectId});
 }
 
-interface AddObjectToListProps {
-  objectItem: ObjectItemBeingCreated;
-  communityId: string;
-}
-
-export async function addObjectToList({
-  objectItem,
-  communityId,
-}: AddObjectToListProps) {
-  const addObjectPromise = objectList.addObject(objectItem);
-  const getCommunityPromise = getCommunityBySlug(communityId);
-  const [community] = await Promise.all([
-    getCommunityPromise,
-    addObjectPromise,
-  ]);
-
-  revalidatePath(`/[locale]/communities/${community.slug}`, 'page');
-}
-
-export async function deleteObjectFromList(id: number, communityId: string) {
-  await objectList.deleteObject(id);
-  const community = await getCommunityBySlug(communityId);
-  revalidatePath(`/[locale]/communities/${community.slug}`, 'page');
-}
+// Adding and removing objects: the checked actions in lib/lists/actions.ts
+// (request 6, decided by the owner on 2026-12-14).
 
 interface AddUserEnrichmentProps {
   description: string;
