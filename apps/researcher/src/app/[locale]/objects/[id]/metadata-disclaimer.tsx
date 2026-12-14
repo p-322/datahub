@@ -1,7 +1,7 @@
 'use client';
 
-// The disclaimer directly below the metadata (request 1, decided by the owner
-// on 2026-12-14): a light green block, in the colours of the site's success
+// The disclaimer at the top of the object page, above the metadata (request
+// 1, decided by the owner on 2026-12-14): a light green block, in the colours of the site's success
 // notification, without a close button. The text is the implementation's
 // own; the datahub's is empty, and an empty text shows no block.
 import {useTranslations} from 'next-intl';

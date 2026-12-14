@@ -210,7 +210,8 @@
     "defaultLabel": "Dit is een standaard Notice die aan elk object wordt toegevoegd om aan te geven dat er sprake is van een onvolledige, onjuiste en/of ontbrekende toeschrijving.",
     "addLocalContextsNoticeButton": "Voeg uw Local Contexts Notice toe",
     "needAccountToAddLocalContextsNotice": "Om Local Contexts Notices aan dit object toe te voegen, heeft u een account nodig.",
-    "needCommunityToAddLocalContextsNotice": "Om Local Contexts Notices aan dit object toe te voegen, moet u deel uitmaken van een community."
+    "needCommunityToAddLocalContextsNotice": "Om Local Contexts Notices aan dit object toe te voegen, moet u deel uitmaken van een community.",
+    "noNotices": "Er zijn nog geen notices door gemeenschappen aan dit object toegevoegd"
   },
   "LocalContextsNoticeForm": {
     "title": "Voeg een Local Contexts Notice toe",

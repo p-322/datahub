@@ -15,6 +15,7 @@ import Language from '../language';
 import {getTranslations} from 'next-intl/server';
 import {settings} from '@p-322/content';
 import {defaultNoticeOn, noticesToShow} from './notices-to-show';
+import {NoNotices} from './no-notices';
 
 export default async function LocalContextsNotices() {
   const t = await getTranslations('LocalContextsNoticesOverview');
@@ -93,6 +94,7 @@ export default async function LocalContextsNotices() {
       <h3 className="text-xl" tabIndex={0}>
         {t('listLabel')}
       </h3>
+      {noticesToDisplay.length === 0 && <NoNotices />}
       <div className="w-full mt-4">
         {noticesToDisplay.map(notice => (
           <div

@@ -210,7 +210,8 @@
     "defaultLabel": "This is a standard Notice added to each object to indicate an incomplete, incorrect and/or missing attribution.",
     "addLocalContextsNoticeButton": "Add your Local Contexts Notice",
     "needAccountToAddLocalContextsNotice": "To add Local Contexts Notices to this object, you need an account.",
-    "needCommunityToAddLocalContextsNotice": "To add Local Contexts Notices to this object, you need to be part of a community."
+    "needCommunityToAddLocalContextsNotice": "To add Local Contexts Notices to this object, you need to be part of a community.",
+    "noNotices": "No notices on this object have been added by communities yet"
   },
   "LocalContextsNoticeForm": {
     "title": "Add a Local Contexts Notice",
