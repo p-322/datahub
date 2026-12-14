@@ -4,6 +4,8 @@
 // and 14): a map of where the objects of the search were made, the museums
 // that hold them, and a slider through the period that drives both, with
 // play and pause and a toggle between one step and everything up to it.
+// The slider steps like the date block and its track is divided like the
+// date block's, with a mark where the step changes (owner, 2026-12-14).
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useFormatter, useTranslations} from 'next-intl';
 import type {Chip, TermChip} from '@p-322/api/src/search-chips/chips';
@@ -12,8 +14,10 @@ import {formatYear} from '@/lib/chip-label';
 import {
   StepBucket,
   accumulate,
+  nearestStep,
   periodOf,
   stepDuration,
+  stepTrack,
   timeSteps,
 } from '@/lib/overview/steps';
 import {museumRows} from '@/lib/overview/museums';
@@ -26,6 +30,8 @@ export interface PlaceTimeData {
   total: number;
   located: number;
   notOnMap: number;
+  // With a place chosen: how many objects were also made outside it.
+  elsewhere?: {count: number; name: string} | null;
   places: {
     path: string;
     name: string;
@@ -34,6 +40,7 @@ export interface PlaceTimeData {
   }[];
   decades: StepBucket[];
   centuries: StepBucket[];
+  years?: StepBucket[];
 }
 
 const buttonClass =
@@ -88,8 +95,9 @@ function usePeriod(data: PlaceTimeData, scale: Stretch[], chips: Chip[]) {
       period,
       decades: data.decades,
       centuries: data.centuries,
+      years: data.years ?? [],
     });
-    return {period, steps};
+    return {period, steps, track: stepTrack(steps, scale)};
   }, [data, scale, chips]);
 }
 
@@ -111,7 +119,7 @@ export function PlaceTimeCard({
     typeof formatYear
   >[1];
   const format = useFormatter();
-  const {period, steps} = usePeriod(data, scale, chips);
+  const {period, steps, track} = usePeriod(data, scale, chips);
   const last = Math.max(0, steps.length - 1);
   const [index, setIndexState] = useState(0);
   const [mode, setMode] = useState<'step' | 'upTo'>('step');
@@ -150,7 +158,8 @@ export function PlaceTimeCard({
   }, [playing, last, steps.length]);
 
   const year = (y: number) => formatYear(y, tc);
-  const span = (from: number, to: number) => `${year(from)}–${year(to)}`;
+  const span = (from: number, to: number) =>
+    from === to ? year(from) : `${year(from)}–${year(to)}`;
   const shown = accumulate(steps, index, mode);
   const whole = accumulate(steps, last, 'upTo');
 
@@ -332,20 +341,79 @@ export function PlaceTimeCard({
             </svg>
           )}
         </button>
-        <input
-          type="range"
-          min={0}
-          max={last}
-          step={1}
-          value={index}
-          aria-label={t('period')}
-          aria-valuetext={stepLabel}
-          onChange={e => {
-            setPlaying(false);
-            setIndex(Number(e.target.value));
-          }}
-          className="step-handle grow"
-        />
+        <div className="relative grow">
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            step={1}
+            value={Math.round((track.positions[index] ?? 0) * 1000)}
+            aria-label={t('period')}
+            aria-valuetext={stepLabel}
+            onChange={e => {
+              setPlaying(false);
+              setIndex(
+                nearestStep(track.positions, Number(e.target.value) / 1000)
+              );
+            }}
+            onKeyDown={e => {
+              const to =
+                e.key === 'ArrowRight' || e.key === 'ArrowUp'
+                  ? Math.min(last, indexRef.current + 1)
+                  : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+                    ? Math.max(0, indexRef.current - 1)
+                    : e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? last
+                        : undefined;
+              if (to === undefined) return;
+              e.preventDefault();
+              setPlaying(false);
+              setIndex(to);
+            }}
+            className="step-handle block w-full"
+          />
+          {/* The parts of the track: a caption under each, a mark with its
+              first year where the step changes. The handle's centre runs
+              9px in from either end, so the row does too. */}
+          <div
+            className="relative mx-[9px] h-4 text-[11px] leading-4 text-neutral-500"
+            aria-hidden="true"
+          >
+            {track.parts.map((part, i) => {
+              const at = (x: number) => `${(x * 100).toFixed(2)}%`;
+              return (
+                <span key={part.from}>
+                  {i > 0 && (
+                    <span
+                      data-testid="step-change"
+                      className="absolute top-0 whitespace-nowrap border-l border-ink-300 pl-1 font-medium text-ink-700"
+                      style={{left: at(part.start)}}
+                    >
+                      {year(part.from)}
+                    </span>
+                  )}
+                  {(part.end - part.start >= 0.12 ||
+                    track.parts.length === 1) && (
+                    <span
+                      className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+                      style={{left: at((part.start + part.end) / 2)}}
+                    >
+                      {t(
+                        part.step === 1
+                          ? 'perYear'
+                          : part.step === 10
+                            ? 'perDecade'
+                            : 'perCentury'
+                      )}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
         <span className="min-w-[84px] text-right text-sm font-semibold text-ink-800">
           {stepLabel}
         </span>
@@ -391,6 +459,14 @@ export function PlaceTimeCard({
         {data.places.length > 0 && (
           <p className="text-neutral-600">
             {t('notOnMap', {count: data.notOnMap})}
+          </p>
+        )}
+        {data.elsewhere && data.elsewhere.count > 0 && (
+          <p className="text-neutral-600">
+            {t('elsewhere', {
+              count: data.elsewhere.count,
+              place: data.elsewhere.name,
+            })}
           </p>
         )}
       </div>

@@ -2,11 +2,19 @@
 // /<locale>/objects/overview?<the search>. The level comes from the search's
 // place counts; then that level's steps. Answers with the places and their
 // weighted points, the breadcrumb, the totals and the steps. No places file,
-// no card. The browser keeps the answer for a minute.
+// no card. The browser keeps the answer for a minute. A chosen place is the
+// floor of the map; ?yearsFrom= is where the page's scale steps by year
+// (both decided by the owner on 2026-12-14).
 import heritageObjects from '@/lib/heritage-objects-instance';
 import {chipsFromSearchParams, SearchParams} from '@/lib/search-chips';
 import {placePoints} from '@/lib/overview/place-points';
-import {childrenOf, mapLevel, noPlaces} from '@/lib/overview/level';
+import {
+  childrenOf,
+  mapLevel,
+  noPlaces,
+  outsidePaths,
+  placeFloor,
+} from '@/lib/overview/level';
 import {weightedPoint} from '@/lib/overview/centre';
 
 export const dynamic = 'force-dynamic';
@@ -33,8 +41,17 @@ export async function GET(
     locale,
     chips,
   });
-  const {level, places} = mapLevel({located, paths});
-  const steps = await heritageObjects.overviewSteps({locale, chips, level});
+  const floor = placeFloor(chips);
+  const {level, places} = mapLevel({located, paths, floor});
+  const outside = outsidePaths(floor, paths);
+  const yearsFrom = Number(url.searchParams.get('yearsFrom') ?? NaN);
+  const steps = await heritageObjects.overviewSteps({
+    locale,
+    chips,
+    level,
+    ...(outside.length > 0 ? {outside} : {}),
+    ...(Number.isInteger(yearsFrom) ? {yearsFrom} : {}),
+  });
 
   const counts = new Map(paths.map(p => [p.path, p.count]));
   const drawn = places
@@ -76,6 +93,11 @@ export async function GET(
       })),
       decades: steps.decades,
       centuries: steps.centuries,
+      years: steps.years ?? [],
+      elsewhere:
+        floor === null
+          ? null
+          : {count: steps.elsewhere ?? 0, name: floor.split('|').pop()!},
     },
     {headers}
   );

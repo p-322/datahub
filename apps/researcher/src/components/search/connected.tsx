@@ -196,13 +196,19 @@ export function ConnectedResultsOverview({
   const [autoPlay, setAutoPlay] = useState(false);
   const q = chips.length > 0 ? chipsToParam(chips) : '';
 
+  // Where the scale steps by year: the card steps by year from there.
+  const yearsFrom = scale.find(s => s.step === 1)?.from;
+
   useEffect(() => {
     if (scale.length === 0) return;
     const controller = new AbortController();
-    fetch(
-      `/${locale}/objects/overview${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-      {signal: controller.signal}
-    )
+    const query = [
+      ...(q ? [`q=${encodeURIComponent(q)}`] : []),
+      ...(yearsFrom === undefined ? [] : [`yearsFrom=${yearsFrom}`]),
+    ].join('&');
+    fetch(`/${locale}/objects/overview${query ? `?${query}` : ''}`, {
+      signal: controller.signal,
+    })
       .then(r => (r.ok ? r.json() : {available: false}))
       .then(body =>
         setData(body.available ? (body as PlaceTimeData) : undefined)
@@ -211,7 +217,7 @@ export function ConnectedResultsOverview({
         // Aborted for a newer search, or failed: the band stays without it.
       });
     return () => controller.abort();
-  }, [q, locale, scale.length]);
+  }, [q, locale, scale.length, yearsFrom]);
 
   const cards = data
     ? [

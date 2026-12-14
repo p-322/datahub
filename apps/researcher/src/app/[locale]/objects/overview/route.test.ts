@@ -162,4 +162,91 @@ describe('the overview request', () => {
     expect(body).toEqual({available: false});
     expect(mockPlaces).not.toHaveBeenCalled();
   });
+  // The chosen place is the floor (owner, 2026-12-14).
+  it('stays on the chosen place and counts what was also made elsewhere', async () => {
+    const indonesia: Chip = {
+      kind: 'term',
+      facet: 'locations',
+      terms: [
+        {
+          id: 'Asia|South-eastern Asia|Indonesia',
+          name: 'Indonesia',
+          excluded: [],
+        },
+      ],
+      match: 'any',
+      join: 'and',
+      negated: false,
+    };
+    mockPlaces.mockResolvedValue({
+      total: 1000,
+      located: 1000,
+      paths: [
+        p('Asia', 1000),
+        p('Asia|South-eastern Asia', 1000),
+        p('Asia|South-eastern Asia|Indonesia', 1000),
+        p('Asia|South-eastern Asia|Indonesia|Java', 600),
+        p('Asia|South-eastern Asia|Indonesia|Provinsi Bali', 400),
+        p('Europe', 12),
+        p('Europe|Western Europe', 12),
+        p('Americas', 3),
+      ],
+    });
+    mockSteps.mockResolvedValue({decades: [], centuries: [], elsewhere: 14});
+
+    const response = await GET(request(`q=${chipsToParam([indonesia])}`), {
+      params: {locale: 'nl'},
+    });
+    const body = await response.json();
+
+    expect(mockSteps).toHaveBeenCalledWith({
+      locale: 'nl',
+      chips: [indonesia],
+      level: 'Asia|South-eastern Asia|Indonesia',
+      outside: expect.arrayContaining(['Europe', 'Americas']),
+    });
+    expect(mockSteps.mock.calls[0][0].outside).toHaveLength(2);
+    expect(body.level).toBe('Asia|South-eastern Asia|Indonesia');
+    expect(body.places.map((x: {name: string}) => x.name)).toEqual([
+      'Java',
+      'Provinsi Bali',
+    ]);
+    expect(body.elsewhere).toEqual({count: 14, name: 'Indonesia'});
+  });
+
+  it('has nothing elsewhere without a chosen place', async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 90), p('Africa', 10)],
+    });
+    const response = await GET(request(`q=${chipsToParam([hoed])}`), {
+      params: {locale: 'nl'},
+    });
+    expect((await response.json()).elsewhere).toBeNull();
+  });
+  // Years where the date block steps by year (owner, 2026-12-14): the page
+  // sends the year its scale starts stepping by year.
+  it('asks for years from the year the page sends', async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 90), p('Africa', 10)],
+    });
+    const years = [{year: 1900, count: 5, places: [], museums: []}];
+    mockSteps.mockResolvedValue({decades: [], centuries: [], years});
+
+    const response = await GET(
+      request(`q=${chipsToParam([hoed])}&yearsFrom=1800`),
+      {params: {locale: 'nl'}}
+    );
+
+    expect(mockSteps).toHaveBeenCalledWith({
+      locale: 'nl',
+      chips: [hoed],
+      level: null,
+      yearsFrom: 1800,
+    });
+    expect((await response.json()).years).toEqual(years);
+  });
 });

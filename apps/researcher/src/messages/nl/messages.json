@@ -870,6 +870,10 @@
     "folded": "{period} · {count, number} objecten op de kaart",
     "open": "Overzicht tonen: waar en wanneer gemaakt",
     "openAndPlay": "Overzicht tonen en afspelen",
-    "trail": "Plaats"
+    "trail": "Plaats",
+    "perCentury": "per eeuw",
+    "perDecade": "per decennium",
+    "perYear": "per jaar",
+    "elsewhere": "{count, plural, one {# object is} other {# objecten zijn}} ook buiten {place} gemaakt. Die plaatsen staan niet op de kaart."
   }
 }

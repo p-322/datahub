@@ -870,6 +870,10 @@
     "folded": "{period} · {count, number} objects on the map",
     "open": "Show the overview: where and when made",
     "openAndPlay": "Show the overview and play",
-    "trail": "Place"
+    "trail": "Place",
+    "perCentury": "per century",
+    "perDecade": "per decade",
+    "perYear": "per year",
+    "elsewhere": "{count, plural, one {# object was} other {# objects were}} also made outside {place}. Those places are not on the map."
   }
 }

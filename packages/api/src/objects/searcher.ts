@@ -593,12 +593,23 @@ export class HeritageObjectSearcher {
     };
   }
 
-  // Per decade and per century of the start year: the counts per place one
-  // level below `level` and per museum (spec of 2026-12-14).
+  // Per decade and per century of the start year, and per year from
+  // `yearsFrom`: the counts per place one level below `level` and per museum
+  // (spec of 2026-12-14). With `outside`, the paths outside the chosen place,
+  // also how many objects have one of them.
   async overviewSteps(
-    options: SearchOptions & {level: string | null}
-  ): Promise<{decades: OverviewStep[]; centuries: OverviewStep[]}> {
-    const {level, ...rest} = options;
+    options: SearchOptions & {
+      level: string | null;
+      outside?: string[];
+      yearsFrom?: number;
+    }
+  ): Promise<{
+    decades: OverviewStep[];
+    centuries: OverviewStep[];
+    years: OverviewStep[];
+    elsewhere: number;
+  }> {
+    const {level, outside, yearsFrom, ...rest} = options;
     const opts = searchOptionsSchema.parse(rest);
     const {query} = this.buildRequest(opts);
     const per = (interval: number) => ({
@@ -634,13 +645,37 @@ export class HeritageObjectSearcher {
         })
       ),
     });
+    const locationField = this.facetField('locations', opts.locale);
     const raw = z
-      .object({aggregations: z.object({decades: buckets, centuries: buckets})})
+      .object({
+        aggregations: z.object({
+          decades: buckets,
+          centuries: buckets,
+          years: z.object({y: buckets}).optional(),
+          elsewhere: z.object({doc_count: z.number()}).optional(),
+        }),
+      })
       .parse(
         await this.client.search<unknown>({
           size: 0,
           query,
-          aggs: {decades: per(10), centuries: per(100)},
+          aggs: {
+            decades: per(10),
+            centuries: per(100),
+            ...(yearsFrom === undefined
+              ? {}
+              : {
+                  years: {
+                    filter: {
+                      range: {[yearCreatedStartField]: {gte: yearsFrom}},
+                    },
+                    aggs: {y: per(1)},
+                  },
+                }),
+            ...(outside && outside.length > 0
+              ? {elsewhere: {filter: {terms: {[locationField]: outside}}}}
+              : {}),
+          },
         })
       );
     const toSteps = (b: z.infer<typeof buckets>): OverviewStep[] =>
@@ -656,6 +691,8 @@ export class HeritageObjectSearcher {
     return {
       decades: toSteps(raw.aggregations.decades),
       centuries: toSteps(raw.aggregations.centuries),
+      years: raw.aggregations.years ? toSteps(raw.aggregations.years.y) : [],
+      elsewhere: raw.aggregations.elsewhere?.doc_count ?? 0,
     };
   }
 

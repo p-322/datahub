@@ -2,6 +2,9 @@
 // the deepest place that still holds every located object of the search.
 // "Natural Features" and "Historical Entities" are no places: not drawn at
 // the top, though the map goes inside them when they are the search.
+// A chosen place is the floor (owner, 2026-12-14): the map does not go above
+// it, and the other places its objects were also made in stay off the map.
+import type {Chip, TermChip} from '@p-322/api/src/search-chips/chips';
 
 export interface PlaceCount {
   path: string;
@@ -24,15 +27,72 @@ export function childrenOf(
       );
 }
 
+const parentOf = (path: string): string | null =>
+  path.includes('|') ? path.slice(0, path.lastIndexOf('|')) : null;
+
+const commonPlace = (a: string, b: string): string | null => {
+  const x = a.split('|');
+  const y = b.split('|');
+  let i = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  return i === 0 ? null : x.slice(0, i).join('|');
+};
+
+// The smallest place that holds every chosen place: only where the search
+// must find them, so not with an "is not" place or with an "or" anywhere.
+export function placeFloor(chips: Chip[]): string | null {
+  if (chips.some((c, i) => i > 0 && c.join === 'or')) return null;
+  const ids = chips
+    .filter(
+      (c): c is TermChip =>
+        c.kind === 'term' && c.facet === 'locations' && !c.negated
+    )
+    .flatMap(c => c.terms.map(t => t.id));
+  if (ids.length === 0) return null;
+  return ids.reduce<string | null>(
+    (floor, id) => (floor === null ? null : commonPlace(floor, id)),
+    ids[0]
+  );
+}
+
+// The paths beside the floor's chain, one per branch: an object with one of
+// them was also made outside the chosen place.
+export function outsidePaths(
+  floor: string | null,
+  paths: PlaceCount[]
+): string[] {
+  if (floor === null) return [];
+  const chain = floor.split('|');
+  const outside: string[] = [];
+  for (let i = 0; i < chain.length; i++) {
+    const parent = i === 0 ? null : chain.slice(0, i).join('|');
+    const own = chain.slice(0, i + 1).join('|');
+    for (const p of childrenOf(parent, paths)) {
+      if (p.path !== own) outside.push(p.path);
+    }
+  }
+  return outside;
+}
+
 export function mapLevel({
   located,
-  paths,
+  paths: allPaths,
+  floor = null,
 }: {
   located: number;
   paths: PlaceCount[];
+  floor?: string | null;
 }): {level: string | null; places: PlaceCount[]} {
-  let level: string | null = null;
-  let total = located;
+  // With a floor, only the chosen place and what lies under it count, and
+  // the map starts just above it.
+  const floorCount =
+    floor === null ? 0 : allPaths.find(p => p.path === floor)?.count ?? 0;
+  const useFloor = floor !== null && floorCount > 0;
+  const paths: PlaceCount[] = useFloor
+    ? allPaths.filter(p => p.path === floor || p.path.startsWith(`${floor}|`))
+    : allPaths;
+  let level: string | null = useFloor ? parentOf(floor!) : null;
+  let total = useFloor ? floorCount : located;
   for (;;) {
     const all: PlaceCount[] = childrenOf(level, paths);
     const places: PlaceCount[] =

@@ -171,4 +171,125 @@ describe('the steps of a search at one level', () => {
       'facets.locationsCreatedPath.en'
     );
   });
+  // With a place chosen (owner, 2026-12-14): the objects that also have a
+  // place outside it, counted in the same request.
+  it('counts the objects also made outside the chosen place', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: []},
+          centuries: {buckets: []},
+          elsewhere: {doc_count: 12},
+        },
+      })
+    );
+
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: 'Asia|South-eastern Asia|Indonesia',
+      outside: ['Europe', 'Americas', 'Asia|Eastern Asia'],
+    });
+
+    expect(result.elsewhere).toBe(12);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.elsewhere).toEqual({
+      filter: {
+        terms: {
+          'facets.locationsCreatedPath.nl': [
+            'Europe',
+            'Americas',
+            'Asia|Eastern Asia',
+          ],
+        },
+      },
+    });
+  });
+
+  it('asks nothing about elsewhere when no place is chosen', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {decades: {buckets: []}, centuries: {buckets: []}},
+      })
+    );
+
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+    });
+
+    expect(result.elsewhere).toBe(0);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.elsewhere).toBeUndefined();
+  });
+  // Years where the date block steps by year (owner, 2026-12-14): a yearly
+  // histogram from that year on, in the same request.
+  it('counts by year from the year the scale steps by year', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: []},
+          centuries: {buckets: []},
+          years: {
+            doc_count: 5,
+            y: {
+              buckets: [
+                {
+                  key: 1900,
+                  doc_count: 5,
+                  places: {buckets: [{key: 'Asia', doc_count: 5}]},
+                  museums: {buckets: [{key: 'Wereldmuseum', doc_count: 5}]},
+                },
+              ],
+            },
+          },
+        },
+      })
+    );
+
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+      yearsFrom: 1800,
+    });
+
+    expect(result.years).toEqual([
+      {
+        year: 1900,
+        count: 5,
+        places: [{path: 'Asia', count: 5}],
+        museums: [{name: 'Wereldmuseum', count: 5}],
+      },
+    ]);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.years.filter).toEqual({
+      range: {'facets.yearCreatedStart': {gte: 1800}},
+    });
+    expect(body.aggs.years.aggs.y.histogram).toEqual({
+      field: 'facets.yearCreatedStart',
+      interval: 1,
+      min_doc_count: 1,
+    });
+    expect(body.aggs.years.aggs.y.aggs.places.terms.include).toBe('[^|]+');
+  });
+
+  it('has no years without that year', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {decades: {buckets: []}, centuries: {buckets: []}},
+      })
+    );
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+    });
+    expect(result.years).toEqual([]);
+  });
 });

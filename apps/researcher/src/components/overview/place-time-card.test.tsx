@@ -39,11 +39,12 @@ jest.mock('./place-time-map', () => ({
 // eslint-disable-next-line import/first
 import {PlaceTimeCard, FoldedPlaceTime} from './place-time-card';
 
+// By decade from 1600, by year from 1900.
 const scale = buildDateScale(
   [
-    {year: 1000, count: 10},
-    {year: 1800, count: 2000},
-    {year: 1900, count: 4000},
+    {year: 1600, count: 100},
+    {year: 1800, count: 900},
+    {year: 1900, count: 5000},
   ],
   {endYear: 2026}
 );
@@ -95,6 +96,7 @@ const data = {
     step(1880, 30, 15, [['Museum Bronbeek', 45]]),
   ],
   centuries: [],
+  years: [],
 };
 const period: Chip = {
   kind: 'date',
@@ -144,13 +146,16 @@ function show(props: Partial<Parameters<typeof PlaceTimeCard>[0]> = {}) {
 
 const slider = () =>
   screen.getByRole('slider', {name: 'Period'}) as HTMLInputElement;
+// The four decade steps of the period lie evenly on the track, which runs
+// from 0 to 1000.
+const at = (i: number) => String(Math.round((i * 1000) / 3));
 const museumRow = (name: string) =>
   screen.getByText(name).closest('[data-museum]')!;
 
 describe('the card at its first step', () => {
   it('starts at the first step of the period, paused', () => {
     show();
-    expect(slider().value).toBe('0');
+    expect(slider().value).toBe(at(0));
     expect(slider().getAttribute('aria-valuetext')).toBe('1850–1859');
     expect(screen.getByRole('button', {name: 'Play'})).toBeTruthy();
     expect(screen.getByRole('button', {name: 'Java: 10'})).toBeTruthy();
@@ -172,6 +177,21 @@ describe('the card at its first step', () => {
       )
     ).toBeTruthy();
     expect(screen.getByText('On the map: 10 objects')).toBeTruthy();
+  });
+
+  // The chosen place is the floor (owner, 2026-12-14).
+  it('says how many objects were also made outside the chosen place', () => {
+    show({data: {...data, elsewhere: {count: 12, name: 'Indonesia'}}});
+    expect(
+      screen.getByText(
+        '12 objects were also made outside Indonesia. Those places are not on the map.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('says nothing of elsewhere when nothing was', () => {
+    show({data: {...data, elsewhere: {count: 0, name: 'Indonesia'}}});
+    expect(screen.queryByText(/also made outside/)).toBeNull();
   });
 
   it("lists every museum of the period, largest first, with this step's count", () => {
@@ -196,11 +216,11 @@ describe('moving through time', () => {
   it('shows a step of its own, empty decades included', async () => {
     show();
     await act(async () => {
-      fireEvent.change(slider(), {target: {value: '1'}});
+      fireEvent.change(slider(), {target: {value: at(1)}});
     });
     expect(screen.getByRole('button', {name: 'Java: 20'})).toBeTruthy();
     await act(async () => {
-      fireEvent.change(slider(), {target: {value: '2'}});
+      fireEvent.change(slider(), {target: {value: at(2)}});
     });
     expect(slider().getAttribute('aria-valuetext')).toBe('1870–1879');
     expect(screen.getByRole('button', {name: 'Java: 0'})).toBeTruthy();
@@ -212,7 +232,7 @@ describe('moving through time', () => {
       fireEvent.click(
         screen.getByRole('button', {name: 'Up to and including this period'})
       );
-      fireEvent.change(slider(), {target: {value: '3'}});
+      fireEvent.change(slider(), {target: {value: at(3)}});
     });
     expect(screen.getByRole('button', {name: 'Java: 60'})).toBeTruthy();
     expect(slider().getAttribute('aria-valuetext')).toBe('1850–1889');
@@ -230,26 +250,26 @@ describe('moving through time', () => {
     await act(async () => {
       jest.advanceTimersByTime(700);
     });
-    expect(slider().value).toBe('1');
+    expect(slider().value).toBe(at(1));
     await act(async () => {
       fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
       jest.advanceTimersByTime(2000);
     });
-    expect(slider().value).toBe('1');
+    expect(slider().value).toBe(at(1));
   });
 
   it('stops at the last step, and starts again from the first', async () => {
     jest.useFakeTimers();
     show();
     await act(async () => {
-      fireEvent.change(slider(), {target: {value: '3'}});
+      fireEvent.change(slider(), {target: {value: at(3)}});
       fireEvent.click(screen.getByRole('button', {name: 'Play'}));
     });
-    expect(slider().value).toBe('0');
+    expect(slider().value).toBe(at(0));
     await act(async () => {
       jest.advanceTimersByTime(700 * 3);
     });
-    expect(slider().value).toBe('3');
+    expect(slider().value).toBe(at(3));
     expect(screen.getByRole('button', {name: 'Play'})).toBeTruthy();
   });
 
@@ -258,10 +278,10 @@ describe('moving through time', () => {
     show();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', {name: 'Play'}));
-      fireEvent.change(slider(), {target: {value: '2'}});
+      fireEvent.change(slider(), {target: {value: at(2)}});
       jest.advanceTimersByTime(2000);
     });
-    expect(slider().value).toBe('2');
+    expect(slider().value).toBe(at(2));
     expect(screen.getByRole('button', {name: 'Play'})).toBeTruthy();
   });
 
@@ -271,7 +291,67 @@ describe('moving through time', () => {
     await act(async () => {
       jest.advanceTimersByTime(700);
     });
-    expect(slider().value).toBe('1');
+    expect(slider().value).toBe(at(1));
+  });
+});
+
+// Years where the date block steps by year; the track divided like the
+// date block's, with a mark where the step changes (owner, 2026-12-14).
+describe('the steps of the slider', () => {
+  const crossing: Chip = {...(period as object), from: 1880, to: 1903} as Chip;
+  const yearData = {
+    ...data,
+    decades: [step(1880, 3, 0, [['Wereldmuseum', 3]])],
+    years: [
+      step(1900, 1, 0, [['Wereldmuseum', 1]]),
+      step(1903, 2, 0, [['Wereldmuseum', 2]]),
+    ],
+  };
+
+  it('steps by year where the date block does', async () => {
+    show({data: yearData, chips: [crossing, indonesia]});
+    expect(slider().getAttribute('aria-valuetext')).toBe('1880–1889');
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'End'});
+    });
+    expect(slider().getAttribute('aria-valuetext')).toBe('1903');
+    expect(screen.getByRole('button', {name: 'Java: 2'})).toBeTruthy();
+  });
+
+  it('names each part of the track, and marks where the step changes', () => {
+    show({data: yearData, chips: [crossing, indonesia]});
+    expect(screen.getByText('per decade')).toBeTruthy();
+    expect(screen.getByText('per year')).toBeTruthy();
+    expect(screen.queryByText('per century')).toBeNull();
+    expect(
+      screen.getAllByTestId('step-change').map(m => m.textContent)
+    ).toEqual(['1900']);
+  });
+
+  it('has no mark with one kind of step', () => {
+    show();
+    expect(screen.getByText('per decade')).toBeTruthy();
+    expect(screen.queryAllByTestId('step-change')).toHaveLength(0);
+  });
+
+  it('moves one step with the arrow keys', async () => {
+    show();
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowLeft'});
+    });
+    expect(slider().getAttribute('aria-valuetext')).toBe('1860–1869');
+    expect(slider().value).toBe(at(1));
+  });
+
+  it('snaps a drag to the nearest step', async () => {
+    show();
+    await act(async () => {
+      fireEvent.change(slider(), {target: {value: '400'}});
+    });
+    expect(slider().value).toBe(at(1));
+    expect(slider().getAttribute('aria-valuetext')).toBe('1860–1869');
   });
 });
 
