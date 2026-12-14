@@ -160,7 +160,9 @@ export function PlaceTimeMap({
       aria-label={label}
     >
       <rect width={width} height={height} className="fill-neutral-50" />
-      <g className="fill-ink-100 stroke-white" strokeWidth={0.6}>
+      {/* Land a step darker than the sea, borders in a mid blue-grey: the
+          lighter pair was too faint to see the borders (owner, 2026-12-14). */}
+      <g className="fill-ink-200 stroke-ink-400" strokeWidth={0.5}>
         {land.map((f, i) => (
           <path key={i} d={path(f) ?? undefined} />
         ))}
