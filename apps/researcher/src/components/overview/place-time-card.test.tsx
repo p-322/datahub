@@ -11,7 +11,6 @@ import {
 } from '@testing-library/react';
 import {NextIntlClientProvider} from 'next-intl';
 import messages from '@/messages/en/messages.json';
-import {buildDateScale} from '@/lib/date-scale';
 import type {Chip} from '@p-322/api/src/search-chips/chips';
 
 // The time-and-place card in band 3 (spec of 2026-12-14; canvas screens 13
@@ -39,15 +38,6 @@ jest.mock('./place-time-map', () => ({
 // eslint-disable-next-line import/first
 import {PlaceTimeCard, FoldedPlaceTime} from './place-time-card';
 
-// By decade from 1600, by year from 1900.
-const scale = buildDateScale(
-  [
-    {year: 1600, count: 100},
-    {year: 1800, count: 900},
-    {year: 1900, count: 5000},
-  ],
-  {endYear: 2026}
-);
 const step = (
   year: number,
   java: number,
@@ -97,6 +87,9 @@ const data = {
   ],
   centuries: [],
   years: [],
+  // The server's period and division of it (owner, 2026-12-14, evening).
+  period: {from: 1850, to: 1889},
+  parts: [{step: 10 as const, from: 1850, to: 1889, start: 0, end: 1}],
 };
 const period: Chip = {
   kind: 'date',
@@ -134,7 +127,6 @@ function show(props: Partial<Parameters<typeof PlaceTimeCard>[0]> = {}) {
     <NextIntlClientProvider locale="en" messages={messages}>
       <PlaceTimeCard
         data={data}
-        scale={scale}
         chips={[period, indonesia]}
         onChipsChange={onChipsChange}
         {...props}
@@ -147,8 +139,8 @@ function show(props: Partial<Parameters<typeof PlaceTimeCard>[0]> = {}) {
 const slider = () =>
   screen.getByRole('slider', {name: 'Period'}) as HTMLInputElement;
 // The four decade steps of the period lie evenly on the track, which runs
-// from 0 to 1000.
-const at = (i: number) => String(Math.round((i * 1000) / 3));
+// from 0 to 1000, each in the middle of its slot.
+const at = (i: number) => String(Math.round(((i + 0.5) * 1000) / 4));
 const museumRow = (name: string) =>
   screen.getByText(name).closest('[data-museum]')!;
 
@@ -295,8 +287,8 @@ describe('moving through time', () => {
   });
 });
 
-// Years where the date block steps by year; the track divided like the
-// date block's, with a mark where the step changes (owner, 2026-12-14).
+// The steps of the parts the server sends; the track divided as it says,
+// with a mark where the step changes (owner, 2026-12-14).
 describe('the steps of the slider', () => {
   const crossing: Chip = {...(period as object), from: 1880, to: 1903} as Chip;
   const yearData = {
@@ -306,9 +298,14 @@ describe('the steps of the slider', () => {
       step(1900, 1, 0, [['Wereldmuseum', 1]]),
       step(1903, 2, 0, [['Wereldmuseum', 2]]),
     ],
+    period: {from: 1880, to: 1903},
+    parts: [
+      {step: 10 as const, from: 1880, to: 1899, start: 0, end: 0.3},
+      {step: 1 as const, from: 1900, to: 1903, start: 0.3, end: 1},
+    ],
   };
 
-  it('steps by year where the date block does', async () => {
+  it('steps by year where the server says so', async () => {
     show({data: yearData, chips: [crossing, indonesia]});
     expect(slider().getAttribute('aria-valuetext')).toBe('1880–1889');
     await act(async () => {
@@ -473,13 +470,7 @@ describe('the folded line', () => {
     const onPlay = jest.fn();
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <FoldedPlaceTime
-          data={data}
-          scale={scale}
-          chips={[period, indonesia]}
-          onOpen={onOpen}
-          onPlay={onPlay}
-        />
+        <FoldedPlaceTime data={data} onOpen={onOpen} onPlay={onPlay} />
       </NextIntlClientProvider>
     );
     return {onOpen, onPlay};

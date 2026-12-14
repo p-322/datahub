@@ -196,19 +196,13 @@ export function ConnectedResultsOverview({
   const [autoPlay, setAutoPlay] = useState(false);
   const q = chips.length > 0 ? chipsToParam(chips) : '';
 
-  // Where the scale steps by year: the card steps by year from there.
-  const yearsFrom = scale.find(s => s.step === 1)?.from;
-
   useEffect(() => {
     if (scale.length === 0) return;
     const controller = new AbortController();
-    const query = [
-      ...(q ? [`q=${encodeURIComponent(q)}`] : []),
-      ...(yearsFrom === undefined ? [] : [`yearsFrom=${yearsFrom}`]),
-    ].join('&');
-    fetch(`/${locale}/objects/overview${query ? `?${query}` : ''}`, {
-      signal: controller.signal,
-    })
+    fetch(
+      `/${locale}/objects/overview${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+      {signal: controller.signal}
+    )
       .then(r => (r.ok ? r.json() : {available: false}))
       .then(body =>
         setData(body.available ? (body as PlaceTimeData) : undefined)
@@ -217,7 +211,7 @@ export function ConnectedResultsOverview({
         // Aborted for a newer search, or failed: the band stays without it.
       });
     return () => controller.abort();
-  }, [q, locale, scale.length, yearsFrom]);
+  }, [q, locale, scale.length]);
 
   const cards = data
     ? [
@@ -228,7 +222,6 @@ export function ConnectedResultsOverview({
           content: (
             <PlaceTimeCard
               data={data}
-              scale={scale}
               chips={chips}
               onChipsChange={onChipsChange}
               autoPlay={autoPlay}
@@ -237,8 +230,6 @@ export function ConnectedResultsOverview({
           folded: (open: () => void) => (
             <FoldedPlaceTime
               data={data}
-              scale={scale}
-              chips={chips}
               onOpen={() => {
                 setAutoPlay(false);
                 open();

@@ -1,5 +1,5 @@
-import {buildDateScale, positionOfYear} from '@/lib/date-scale';
 import type {Chip} from '@p-322/api/src/search-chips/chips';
+import type {Part} from './divisions';
 import {
   accumulate,
   nearestStep,
@@ -9,22 +9,11 @@ import {
   timeSteps,
 } from './steps';
 
-// The slider's steps (spec of 2026-12-14, years added the same day): the
-// date block's steps (years where the scale steps by year, decades where it
-// steps by decade, centuries before that, the last cut off at the end year),
-// within the period: the date chip's, or the whole scale. An object counts in the step of its start year. Empty steps stay:
-// time runs on.
+// The slider's steps (spec of 2026-12-14; divided by the search's own objects
+// since that evening): the steps of each part the server sends, centuries,
+// decades or years, cut to the part. An object counts in the step of its
+// start year. Empty steps stay: time runs on.
 
-const scale = buildDateScale(
-  [
-    {year: -500, count: 30},
-    {year: 1000, count: 100},
-    {year: 1700, count: 100},
-    {year: 1800, count: 1000},
-    {year: 1900, count: 6000},
-  ],
-  {endYear: 2026}
-);
 const date = (from?: number, to?: number, negated = false): Chip => ({
   kind: 'date',
   ...(from === undefined ? {} : {from}),
@@ -42,138 +31,81 @@ const bucket = (year: number, count: number, extra = {}) => ({
   museums: [{name: 'Wereldmuseum', count}],
   ...extra,
 });
+const part = (
+  step: 1 | 10 | 100,
+  from: number,
+  to: number,
+  start = 0,
+  end = 1
+): Part => ({step, from, to, start, end});
 
 describe('the period', () => {
+  const bounds = {from: -500, to: 2026};
+
   it("is the date chip's", () => {
-    expect(periodOf([date(1850, 1949)], scale)).toEqual({from: 1850, to: 1949});
+    expect(periodOf([date(1850, 1949)], bounds)).toEqual({
+      from: 1850,
+      to: 1949,
+    });
   });
 
-  it("runs to the scale's end where the chip is open", () => {
-    expect(periodOf([date(1850)], scale)).toEqual({from: 1850, to: 2026});
-    expect(periodOf([date(undefined, 1700)], scale)).toEqual({
+  it("runs to the search's first or last year where the chip is open", () => {
+    expect(periodOf([date(1850)], bounds)).toEqual({from: 1850, to: 2026});
+    expect(periodOf([date(undefined, 1700)], bounds)).toEqual({
       from: -500,
       to: 1700,
     });
   });
 
-  it('is the whole scale without a date chip, or with only an "is not" one', () => {
-    expect(periodOf([], scale)).toEqual({from: -500, to: 2026});
-    expect(periodOf([date(1850, 1949, true)], scale)).toEqual({
-      from: -500,
-      to: 2026,
-    });
+  it('is the whole search without a date chip, or with only an "is not" one', () => {
+    expect(periodOf([], bounds)).toEqual(bounds);
+    expect(periodOf([date(1850, 1949, true)], bounds)).toEqual(bounds);
   });
 });
 
 describe('the steps', () => {
-  it('are decades within the period, empty ones too', () => {
+  it('are the steps of each part, empty ones too, cut to the part', () => {
     const steps = timeSteps({
-      scale,
-      period: {from: 1850, to: 1889},
-      decades: [bucket(1850, 3), bucket(1870, 5)],
-      centuries: [],
-      years: [],
+      parts: [
+        part(100, 1710, 1799, 0, 0.12),
+        part(10, 1800, 1819, 0.12, 0.5),
+        part(1, 1820, 1822, 0.5, 1),
+      ],
+      centuries: [bucket(1700, 2)],
+      decades: [bucket(1800, 3), bucket(1820, 9)],
+      years: [bucket(1821, 4)],
     });
-    expect(steps.map(s => [s.from, s.to, s.count])).toEqual([
-      [1850, 1859, 3],
-      [1860, 1869, 0],
-      [1870, 1879, 5],
-      [1880, 1889, 0],
+    expect(steps.map(s => [s.size, s.from, s.to, s.count])).toEqual([
+      [100, 1710, 1799, 2],
+      [10, 1800, 1809, 3],
+      [10, 1810, 1819, 0],
+      [1, 1820, 1820, 0],
+      [1, 1821, 1821, 4],
+      [1, 1822, 1822, 0],
     ]);
-    expect(steps[0].places).toEqual({Asia: 3});
-    expect(steps[0].museums).toEqual({Wereldmuseum: 3});
-    expect(steps[1].places).toEqual({});
-  });
-
-  it('are centuries where the scale steps by century, and cut off at the end year', () => {
-    const steps = timeSteps({
-      scale,
-      period: {from: -500, to: 2026},
-      decades: [],
-      centuries: [bucket(-500, 2)],
-      years: [bucket(2026, 7)],
-    });
-    expect(steps[0]).toMatchObject({from: -500, to: -401, count: 2});
-    expect(steps[steps.length - 1]).toMatchObject({
-      from: 2026,
-      to: 2026,
-      count: 7,
-    });
-    const centuryStretch = scale.find(s => s.step === 100)!;
-    expect(
-      steps
-        .filter(s => s.from < centuryStretch.to)
-        .every(s => s.to - s.from === 99)
-    ).toBe(true);
-  });
-  it('are single years where the scale steps by year', () => {
-    const steps = timeSteps({
-      scale,
-      period: {from: 1895, to: 1902},
-      decades: [bucket(1890, 4)],
-      centuries: [],
-      years: [bucket(1900, 2), bucket(1902, 1)],
-    });
-    expect(steps.map(s => [s.from, s.to, s.count])).toEqual([
-      [1890, 1899, 4],
-      [1900, 1900, 2],
-      [1901, 1901, 0],
-      [1902, 1902, 1],
-    ]);
+    expect(steps[0].places).toEqual({Asia: 2});
+    expect(steps[0].museums).toEqual({Wereldmuseum: 2});
+    expect(steps[2].places).toEqual({});
   });
 });
 
-// The slider's track (2026-12-14): divided like the date block's, cut to the
-// period; a mark where the step changes.
 describe('the track', () => {
-  const steps = () =>
-    timeSteps({
-      scale,
-      period: {from: 1850, to: 1919},
-      decades: [],
-      centuries: [],
-      years: [],
-    });
+  const parts = [part(10, 1850, 1899, 0, 0.4), part(1, 1900, 1919, 0.4, 1)];
+  const steps = () => timeSteps({parts, centuries: [], decades: [], years: []});
 
-  it('runs from the first step to the last', () => {
-    const {positions} = stepTrack(steps(), scale);
+  it('puts each step in the middle of its slot, evenly within a part', () => {
+    const {positions} = stepTrack(steps(), parts);
     expect(positions).toHaveLength(5 + 20);
-    expect(positions[0]).toBe(0);
-    expect(positions[positions.length - 1]).toBe(1);
-    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(positions[0]).toBeCloseTo(0.04, 9);
+    expect(positions[4]).toBeCloseTo(0.36, 9);
+    expect(positions[5]).toBeCloseTo(0.415, 9);
+    expect(positions[24]).toBeCloseTo(0.985, 9);
   });
 
-  it('gives each kind of step the share the date block gives it', () => {
-    const {positions} = stepTrack(steps(), scale);
-    const at = (year: number) => positionOfYear(scale, year);
-    expect(positions[5] / (1 - positions[5])).toBeCloseTo(
-      (at(1900) - at(1850)) / (at(1919) - at(1900)),
-      6
-    );
-    expect(positions[2] - positions[1]).toBeCloseTo(
-      positions[1] - positions[0],
-      6
-    );
-  });
-
-  it('names its parts, each from the year its steps start', () => {
-    const {positions, parts} = stepTrack(steps(), scale);
-    expect(parts).toEqual([
-      {step: 10, from: 1850, start: 0, end: positions[5]},
-      {step: 1, from: 1900, start: positions[5], end: 1},
-    ]);
-  });
-
-  it('has one part where the period has one kind of step', () => {
-    const one = timeSteps({
-      scale,
-      period: {from: 1850, to: 1889},
-      decades: [],
-      centuries: [],
-      years: [],
-    });
-    expect(stepTrack(one, scale).parts).toEqual([
-      {step: 10, from: 1850, start: 0, end: 1},
+  it('keeps the parts as the server divided them', () => {
+    expect(stepTrack(steps(), parts).parts).toEqual([
+      {step: 10, from: 1850, start: 0, end: 0.4},
+      {step: 1, from: 1900, start: 0.4, end: 1},
     ]);
   });
 
@@ -187,8 +119,7 @@ describe('the track', () => {
 describe('what a step shows', () => {
   const steps = () =>
     timeSteps({
-      scale,
-      period: {from: 1850, to: 1879},
+      parts: [part(10, 1850, 1879)],
       decades: [
         bucket(1850, 3),
         bucket(1860, 4, {museums: [{name: 'Rijksmuseum Amsterdam', count: 4}]}),

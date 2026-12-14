@@ -4,18 +4,18 @@
 // and 14): a map of where the objects of the search were made, the museums
 // that hold them, and a slider through the period that drives both, with
 // play and pause and a toggle between one step and everything up to it.
-// The slider steps like the date block and its track is divided like the
-// date block's, with a mark where the step changes (owner, 2026-12-14).
+// The slider steps through the parts the server divided the period into,
+// by the search's own objects, with a caption per part and a mark where
+// the step changes (owner, 2026-12-14).
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useFormatter, useTranslations} from 'next-intl';
 import type {Chip, TermChip} from '@p-322/api/src/search-chips/chips';
-import type {Stretch} from '@/lib/date-scale';
+import type {Part} from '@/lib/overview/divisions';
 import {formatYear} from '@/lib/chip-label';
 import {
   StepBucket,
   accumulate,
   nearestStep,
-  periodOf,
   stepDuration,
   stepTrack,
   timeSteps,
@@ -41,6 +41,8 @@ export interface PlaceTimeData {
   decades: StepBucket[];
   centuries: StepBucket[];
   years?: StepBucket[];
+  period: {from: number; to: number};
+  parts: Part[];
 }
 
 const buttonClass =
@@ -87,29 +89,29 @@ function withMuseum(chips: Chip[], name: string) {
   );
 }
 
-function usePeriod(data: PlaceTimeData, scale: Stretch[], chips: Chip[]) {
+function usePeriod(data: PlaceTimeData) {
   return useMemo(() => {
-    const period = periodOf(chips, scale);
     const steps = timeSteps({
-      scale,
-      period,
+      parts: data.parts,
       decades: data.decades,
       centuries: data.centuries,
       years: data.years ?? [],
     });
-    return {period, steps, track: stepTrack(steps, scale)};
-  }, [data, scale, chips]);
+    return {
+      period: data.period,
+      steps,
+      track: stepTrack(steps, data.parts),
+    };
+  }, [data]);
 }
 
 export function PlaceTimeCard({
   data,
-  scale,
   chips,
   onChipsChange,
   autoPlay = false,
 }: {
   data: PlaceTimeData;
-  scale: Stretch[];
   chips: Chip[];
   onChipsChange: (chips: Chip[]) => void;
   autoPlay?: boolean;
@@ -119,7 +121,7 @@ export function PlaceTimeCard({
     typeof formatYear
   >[1];
   const format = useFormatter();
-  const {period, steps, track} = usePeriod(data, scale, chips);
+  const {period, steps, track} = usePeriod(data);
   const last = Math.max(0, steps.length - 1);
   const [index, setIndexState] = useState(0);
   const [mode, setMode] = useState<'step' | 'upTo'>('step');
@@ -374,41 +376,40 @@ export function PlaceTimeCard({
             }}
             className="step-handle block w-full"
           />
-          {/* The parts of the track: a caption under each, a mark with its
-              first year where the step changes. The handle's centre runs
-              9px in from either end, so the row does too. */}
+          {/* The parts of the track: the year where the step changes,
+              with a mark, and under it the part's caption, cut to the
+              part's width. The handle's centre runs 9px in from either
+              end, so the rows do too. */}
           <div
-            className="relative mx-[9px] h-4 text-[11px] leading-4 text-neutral-500"
+            className="relative mx-[9px] h-8 text-[11px] leading-4 text-neutral-500"
             aria-hidden="true"
           >
             {track.parts.map((part, i) => {
-              const at = (x: number) => `${(x * 100).toFixed(2)}%`;
+              const left = `${(part.start * 100).toFixed(2)}%`;
+              const width = `${((part.end - part.start) * 100).toFixed(2)}%`;
               return (
                 <span key={part.from}>
                   {i > 0 && (
                     <span
                       data-testid="step-change"
-                      className="absolute top-0 whitespace-nowrap border-l border-ink-300 pl-1 font-medium text-ink-700"
-                      style={{left: at(part.start)}}
+                      className="absolute top-0 h-8 whitespace-nowrap border-l border-ink-300 pl-1 font-medium text-ink-700"
+                      style={{left}}
                     >
                       {year(part.from)}
                     </span>
                   )}
-                  {(part.end - part.start >= 0.12 ||
-                    track.parts.length === 1) && (
-                    <span
-                      className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
-                      style={{left: at((part.start + part.end) / 2)}}
-                    >
-                      {t(
-                        part.step === 1
-                          ? 'perYear'
-                          : part.step === 10
-                            ? 'perDecade'
-                            : 'perCentury'
-                      )}
-                    </span>
-                  )}
+                  <span
+                    className="absolute top-4 truncate pl-1"
+                    style={{left, width}}
+                  >
+                    {t(
+                      part.step === 1
+                        ? 'perYear'
+                        : part.step === 10
+                          ? 'perDecade'
+                          : 'perCentury'
+                    )}
+                  </span>
                 </span>
               );
             })}
@@ -479,14 +480,10 @@ export function PlaceTimeCard({
 // and a play button; any of them opens the band, play also starts playing.
 export function FoldedPlaceTime({
   data,
-  scale,
-  chips,
   onOpen,
   onPlay,
 }: {
   data: PlaceTimeData;
-  scale: Stretch[];
-  chips: Chip[];
   onOpen: () => void;
   onPlay: () => void;
 }) {
@@ -494,7 +491,7 @@ export function FoldedPlaceTime({
   const tc = useTranslations('SearchChips') as unknown as Parameters<
     typeof formatYear
   >[1];
-  const {period, steps} = usePeriod(data, scale, chips);
+  const {period, steps} = usePeriod(data);
   const whole = accumulate(steps, Math.max(0, steps.length - 1), 'upTo');
   const places = data.places.map(p => ({
     ...p,

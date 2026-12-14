@@ -66,6 +66,12 @@ describe('the places of a search', () => {
             ],
           },
           located: {doc_count: 1000},
+          decades: {
+            buckets: [
+              {key: 1880, doc_count: 12},
+              {key: 1890, doc_count: 30},
+            ],
+          },
         },
       })
     );
@@ -79,6 +85,10 @@ describe('the places of a search', () => {
         {path: 'Asia', count: 900},
         {path: 'Asia|South-eastern Asia', count: 880},
       ],
+      decades: [
+        {year: 1880, count: 12},
+        {year: 1890, count: 30},
+      ],
     });
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body).toMatchObject({size: 0, track_total_hits: true, query});
@@ -88,6 +98,14 @@ describe('the places of a search', () => {
     });
     expect(body.aggs.located).toEqual({
       filter: {exists: {field: 'facets.locationsCreatedPath.nl'}},
+    });
+    // Plain counts per decade, for dividing the slider (owner, 2026-12-14).
+    expect(body.aggs.decades).toEqual({
+      histogram: {
+        field: 'facets.yearCreatedStart',
+        interval: 10,
+        min_doc_count: 1,
+      },
     });
   });
 });
@@ -225,9 +243,9 @@ describe('the steps of a search at one level', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.aggs.elsewhere).toBeUndefined();
   });
-  // Years where the date block steps by year (owner, 2026-12-14): a yearly
-  // histogram from that year on, in the same request.
-  it('counts by year from the year the scale steps by year', async () => {
+  // Years in the part the slider steps by year (owner, 2026-12-14): a
+  // yearly histogram over those years, in the same request.
+  it('counts by year over the years asked for', async () => {
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       reply({
         hits: {total: {value: 0}, hits: []},
@@ -255,7 +273,7 @@ describe('the steps of a search at one level', () => {
       locale: 'nl',
       chips,
       level: null,
-      yearsFrom: 1800,
+      years: {from: 1880, to: 1919},
     });
 
     expect(result.years).toEqual([
@@ -268,7 +286,7 @@ describe('the steps of a search at one level', () => {
     ]);
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.aggs.years.filter).toEqual({
-      range: {'facets.yearCreatedStart': {gte: 1800}},
+      range: {'facets.yearCreatedStart': {gte: 1880, lte: 1919}},
     });
     expect(body.aggs.years.aggs.y.histogram).toEqual({
       field: 'facets.yearCreatedStart',
@@ -278,7 +296,7 @@ describe('the steps of a search at one level', () => {
     expect(body.aggs.years.aggs.y.aggs.places.terms.include).toBe('[^|]+');
   });
 
-  it('has no years without that year', async () => {
+  it('has no years when none are asked for', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       reply({
         hits: {total: {value: 0}, hits: []},

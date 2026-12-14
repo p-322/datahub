@@ -3,8 +3,9 @@
 // place counts; then that level's steps. Answers with the places and their
 // weighted points, the breadcrumb, the totals and the steps. No places file,
 // no card. The browser keeps the answer for a minute. A chosen place is the
-// floor of the map; ?yearsFrom= is where the page's scale steps by year
-// (both decided by the owner on 2026-12-14).
+// floor of the map; the period and its division into centuries, decades
+// and years come from the search's own counts per decade (both decided by
+// the owner on 2026-12-14).
 import heritageObjects from '@/lib/heritage-objects-instance';
 import {chipsFromSearchParams, SearchParams} from '@/lib/search-chips';
 import {placePoints} from '@/lib/overview/place-points';
@@ -16,6 +17,8 @@ import {
   placeFloor,
 } from '@/lib/overview/level';
 import {weightedPoint} from '@/lib/overview/centre';
+import {divisions} from '@/lib/overview/divisions';
+import {periodOf} from '@/lib/overview/steps';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,20 +40,33 @@ export async function GET(
   }
   const chips = chipsFromSearchParams(searchParams);
 
-  const {total, located, paths} = await heritageObjects.overviewPlaces({
-    locale,
-    chips,
-  });
+  const places0 = await heritageObjects.overviewPlaces({locale, chips});
+  const {total, located, paths} = places0;
+  const decades = places0.decades ?? [];
   const floor = placeFloor(chips);
   const {level, places} = mapLevel({located, paths, floor});
   const outside = outsidePaths(floor, paths);
-  const yearsFrom = Number(url.searchParams.get('yearsFrom') ?? NaN);
+  // The period runs, where the date chip leaves it open, from the search's
+  // first dated decade to its last, not past this year.
+  const thisYear = new Date().getFullYear();
+  const dated = decades.filter(d => d.count > 0).map(d => d.year);
+  const period = periodOf(
+    chips,
+    dated.length > 0
+      ? {
+          from: Math.min(...dated),
+          to: Math.min(thisYear, Math.max(...dated) + 9),
+        }
+      : {from: thisYear, to: thisYear}
+  );
+  const parts = divisions({period, decades});
+  const yearPart = dated.length > 0 ? parts.find(p => p.step === 1) : undefined;
   const steps = await heritageObjects.overviewSteps({
     locale,
     chips,
     level,
     ...(outside.length > 0 ? {outside} : {}),
-    ...(Number.isInteger(yearsFrom) ? {yearsFrom} : {}),
+    ...(yearPart ? {years: {from: yearPart.from, to: yearPart.to}} : {}),
   });
 
   const counts = new Map(paths.map(p => [p.path, p.count]));
@@ -94,6 +110,8 @@ export async function GET(
       decades: steps.decades,
       centuries: steps.centuries,
       years: steps.years ?? [],
+      period,
+      parts,
       elsewhere:
         floor === null
           ? null

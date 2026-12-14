@@ -225,28 +225,78 @@ describe('the overview request', () => {
     });
     expect((await response.json()).elsewhere).toBeNull();
   });
-  // Years where the date block steps by year (owner, 2026-12-14): the page
-  // sends the year its scale starts stepping by year.
-  it('asks for years from the year the page sends', async () => {
+  // The slider divided by the search's own objects (owner, 2026-12-14,
+  // evening): the server works out the period and its parts from the
+  // search's counts per decade, and asks for years only in the year part.
+  it('divides the period by the search, and asks for years only where it steps by year', async () => {
+    const dated: Chip = {
+      kind: 'date',
+      from: 1801,
+      to: 1901,
+      within: 'partly',
+      openDates: true,
+      uncertainDates: true,
+      join: 'and',
+      negated: false,
+    };
     mockPlaces.mockResolvedValue({
-      total: 100,
-      located: 100,
-      paths: [p('Asia', 90), p('Africa', 10)],
+      total: 625,
+      located: 625,
+      paths: [p('Asia', 625)],
+      decades: [
+        ...[1800, 1810, 1820, 1830, 1840, 1850].map(y => ({
+          year: y,
+          count: 40,
+        })),
+        {year: 1860, count: 120},
+        {year: 1870, count: 120},
+        {year: 1880, count: 120},
+        {year: 1890, count: 20},
+        {year: 1900, count: 5},
+      ],
     });
-    const years = [{year: 1900, count: 5, places: [], museums: []}];
+    const years = [{year: 1861, count: 5, places: [], museums: []}];
     mockSteps.mockResolvedValue({decades: [], centuries: [], years});
 
-    const response = await GET(
-      request(`q=${chipsToParam([hoed])}&yearsFrom=1800`),
-      {params: {locale: 'nl'}}
-    );
+    const response = await GET(request(`q=${chipsToParam([dated])}`), {
+      params: {locale: 'nl'},
+    });
+    const body = await response.json();
 
     expect(mockSteps).toHaveBeenCalledWith({
       locale: 'nl',
-      chips: [hoed],
+      chips: [dated],
       level: null,
-      yearsFrom: 1800,
+      years: {from: 1860, to: 1889},
     });
-    expect((await response.json()).years).toEqual(years);
+    expect(body.period).toEqual({from: 1801, to: 1901});
+    expect(
+      body.parts.map((x: {step: number; from: number; to: number}) => [
+        x.step,
+        x.from,
+        x.to,
+      ])
+    ).toEqual([
+      [10, 1801, 1859],
+      [1, 1860, 1889],
+      [10, 1890, 1901],
+    ]);
+    expect(body.years).toEqual(years);
+  });
+
+  it("runs an open period to the search's first and last dated decade", async () => {
+    mockPlaces.mockResolvedValue({
+      total: 10,
+      located: 10,
+      paths: [p('Asia', 10)],
+      decades: [
+        {year: 1850, count: 4},
+        {year: 1880, count: 6},
+      ],
+    });
+    const response = await GET(request(`q=${chipsToParam([hoed])}`), {
+      params: {locale: 'nl'},
+    });
+    expect((await response.json()).period).toEqual({from: 1850, to: 1889});
   });
 });

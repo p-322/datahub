@@ -556,6 +556,7 @@ export class HeritageObjectSearcher {
     total: number;
     located: number;
     paths: {path: string; count: number}[];
+    decades: {year: number; count: number}[];
   }> {
     const opts = searchOptionsSchema.parse(options);
     const {query} = this.buildRequest(opts);
@@ -570,6 +571,13 @@ export class HeritageObjectSearcher {
             ),
           }),
           located: z.object({doc_count: z.number()}),
+          decades: z
+            .object({
+              buckets: z.array(
+                z.object({key: z.number(), doc_count: z.number()})
+              ),
+            })
+            .optional(),
         }),
       })
       .parse(
@@ -580,6 +588,15 @@ export class HeritageObjectSearcher {
           aggs: {
             paths: {terms: {field, size: facetBucketSize}},
             located: {filter: {exists: {field}}},
+            // Plain counts per decade, for dividing the slider (owner,
+            // 2026-12-14).
+            decades: {
+              histogram: {
+                field: yearCreatedStartField,
+                interval: 10,
+                min_doc_count: 1,
+              },
+            },
           },
         })
       );
@@ -590,18 +607,22 @@ export class HeritageObjectSearcher {
         path: b.key,
         count: b.doc_count,
       })),
+      decades: (raw.aggregations.decades?.buckets ?? []).map(b => ({
+        year: Math.round(b.key),
+        count: b.doc_count,
+      })),
     };
   }
 
-  // Per decade and per century of the start year, and per year from
-  // `yearsFrom`: the counts per place one level below `level` and per museum
+  // Per decade and per century of the start year, and per year over
+  // `years`: the counts per place one level below `level` and per museum
   // (spec of 2026-12-14). With `outside`, the paths outside the chosen place,
   // also how many objects have one of them.
   async overviewSteps(
     options: SearchOptions & {
       level: string | null;
       outside?: string[];
-      yearsFrom?: number;
+      years?: {from: number; to: number};
     }
   ): Promise<{
     decades: OverviewStep[];
@@ -609,7 +630,7 @@ export class HeritageObjectSearcher {
     years: OverviewStep[];
     elsewhere: number;
   }> {
-    const {level, outside, yearsFrom, ...rest} = options;
+    const {level, outside, years, ...rest} = options;
     const opts = searchOptionsSchema.parse(rest);
     const {query} = this.buildRequest(opts);
     const per = (interval: number) => ({
@@ -662,12 +683,17 @@ export class HeritageObjectSearcher {
           aggs: {
             decades: per(10),
             centuries: per(100),
-            ...(yearsFrom === undefined
+            ...(years === undefined
               ? {}
               : {
                   years: {
                     filter: {
-                      range: {[yearCreatedStartField]: {gte: yearsFrom}},
+                      range: {
+                        [yearCreatedStartField]: {
+                          gte: years.from,
+                          lte: years.to,
+                        },
+                      },
                     },
                     aggs: {y: per(1)},
                   },
