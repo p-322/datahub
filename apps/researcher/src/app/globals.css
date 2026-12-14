@@ -72,10 +72,10 @@
     @apply h-0.5 rounded bg-ink-200;
   }
   .step-handle::-webkit-slider-thumb {
-    @apply -mt-2 h-[18px] w-[18px] cursor-grab appearance-none rounded-full border-2 border-solid border-ink-800 bg-white;
+    @apply -mt-2 h-[18px] w-[18px] cursor-grab appearance-none rounded-full border-2 border-solid border-accent-600 bg-white;
   }
   .step-handle::-moz-range-thumb {
-    @apply h-3.5 w-3.5 cursor-grab rounded-full border-2 border-solid border-ink-800 bg-white;
+    @apply h-3.5 w-3.5 cursor-grab rounded-full border-2 border-solid border-accent-600 bg-white;
   }
   .step-handle:focus-visible::-webkit-slider-thumb {
     @apply ring-2 ring-sky-700 ring-offset-1;

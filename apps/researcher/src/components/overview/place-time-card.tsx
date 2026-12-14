@@ -184,10 +184,38 @@ export function PlaceTimeCard({
           )
         );
 
+  // With "this period only", the counts one and two steps back, drawn
+  // fading under each circle (owner, 2026-12-14).
+  const passed =
+    mode === 'step' ? [steps[index - 1], steps[index - 2]].filter(Boolean) : [];
   const places = data.places.map(p => ({
     ...p,
     count: shown.places[p.path] ?? 0,
+    trail: passed.map(s => s.places[p.path] ?? 0),
   }));
+
+  // The bars over the slider: each step's objects per year, the busiest step
+  // 40 px high; the current one at least 4 px (canvas screens 15 and 16).
+  const perYear = steps.map(s => s.count / (s.to - s.from + 1));
+  const barMax = Math.max(1e-9, ...perYear);
+  const barState = (i: number) =>
+    i === index
+      ? 'current'
+      : mode === 'upTo' && i < index
+        ? 'counted'
+        : mode === 'step' && i === index - 1
+          ? 'trail-1'
+          : mode === 'step' && i === index - 2
+            ? 'trail-2'
+            : 'ahead';
+  const barClass = {
+    current: 'bg-accent-700',
+    counted: 'bg-accent-600',
+    // Fading without transparency, which turns the green grey over white.
+    'trail-1': 'bg-accent-500',
+    'trail-2': 'bg-accent-400',
+    ahead: 'bg-accent-200',
+  };
   const onMap = places.reduce((sum, p) => sum + p.count, 0);
   const inPeriod = steps.reduce((sum, s) => sum + s.count, 0);
   const current = steps[index];
@@ -300,7 +328,8 @@ export function PlaceTimeCard({
                 aria-hidden="true"
               >
                 <span
-                  className="block h-1.5 rounded-sm bg-ink-400 motion-safe:transition-[width] motion-safe:duration-300"
+                  data-testid="museum-bar"
+                  className="block h-1.5 rounded-sm bg-accent-600 motion-safe:transition-[width] motion-safe:duration-300"
                   style={{width: `${(row.count / rowMax) * 100}%`}}
                 />
               </span>
@@ -309,7 +338,8 @@ export function PlaceTimeCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      {/* The play button level with the track, under the 40 px of bars. */}
+      <div className="flex items-start gap-2.5">
         <button
           type="button"
           aria-label={playing ? t('pause') : t('play')}
@@ -318,7 +348,7 @@ export function PlaceTimeCard({
             if (indexRef.current >= last) setIndex(0);
             setPlaying(true);
           }}
-          className={buttonClass}
+          className={`${buttonClass} mt-[34px] max-sm:mt-[30px]`}
         >
           {playing ? (
             <svg
@@ -344,6 +374,31 @@ export function PlaceTimeCard({
           )}
         </button>
         <div className="relative grow">
+          <div className="relative mx-[9px] h-10" aria-hidden="true">
+            {steps.map((step, i) => {
+              const state = barState(i);
+              const height =
+                (40 * perYear[i]) / barMax < 4 && state === 'current'
+                  ? 4
+                  : Math.round(((40 * perYear[i]) / barMax) * 10) / 10;
+              const slot = track.slots[i];
+              return (
+                <span
+                  key={step.from}
+                  data-testid="step-bar"
+                  data-state={state}
+                  className={`absolute bottom-0 ${barClass[state]} motion-safe:transition-[opacity,background-color] motion-safe:duration-300`}
+                  style={{
+                    left: `calc(${(slot.start * 100).toFixed(3)}% + 0.5px)`,
+                    width: `calc(${((slot.end - slot.start) * 100).toFixed(
+                      3
+                    )}% - 1px)`,
+                    height: `${height}px`,
+                  }}
+                />
+              );
+            })}
+          </div>
           <input
             type="range"
             min={0}
@@ -376,6 +431,26 @@ export function PlaceTimeCard({
             }}
             className="step-handle block w-full"
           />
+          {/* The step travels under the handle (canvas screen 15); at the
+              ends it aligns to the edge. */}
+          <div className="relative mx-[9px] h-5" aria-hidden="true">
+            <span
+              data-testid="step-label"
+              className="absolute top-0 whitespace-nowrap text-sm font-semibold leading-5 text-ink-800"
+              style={{
+                left: `${((track.positions[index] ?? 0) * 100).toFixed(2)}%`,
+                transform: `translateX(${
+                  (track.positions[index] ?? 0) > 0.92
+                    ? '-100%'
+                    : (track.positions[index] ?? 0) < 0.08
+                      ? '0%'
+                      : '-50%'
+                })`,
+              }}
+            >
+              {stepLabel}
+            </span>
+          </div>
           {/* The parts of the track: the year where the step changes,
               with a mark, and under it the part's caption, cut to the
               part's width. The handle's centre runs 9px in from either
@@ -386,6 +461,11 @@ export function PlaceTimeCard({
           >
             {track.parts.map((part, i) => {
               const left = `${(part.start * 100).toFixed(2)}%`;
+              const nextFrom = track.parts[i + 1]?.from;
+              const here =
+                current !== undefined &&
+                current.from >= part.from &&
+                (nextFrom === undefined || current.from < nextFrom);
               const width = `${((part.end - part.start) * 100).toFixed(2)}%`;
               return (
                 <span key={part.from}>
@@ -399,7 +479,11 @@ export function PlaceTimeCard({
                     </span>
                   )}
                   <span
-                    className="absolute top-4 truncate pl-1"
+                    data-testid="part-caption"
+                    data-current={here}
+                    className={`absolute top-4 truncate pl-1 ${
+                      here ? 'font-semibold text-ink-800' : ''
+                    }`}
                     style={{left, width}}
                   >
                     {t(
@@ -415,9 +499,6 @@ export function PlaceTimeCard({
             })}
           </div>
         </div>
-        <span className="min-w-[84px] text-right text-sm font-semibold text-ink-800">
-          {stepLabel}
-        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">

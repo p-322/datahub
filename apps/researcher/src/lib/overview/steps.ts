@@ -119,20 +119,26 @@ export interface TrackPart {
 export function stepTrack(
   steps: TimeStep[],
   parts: Part[]
-): {positions: number[]; parts: TrackPart[]} {
-  if (steps.length === 0) return {positions: [], parts: []};
+): {
+  positions: number[];
+  slots: {start: number; end: number}[];
+  parts: TrackPart[];
+} {
+  if (steps.length === 0) return {positions: [], slots: [], parts: []};
   const partOf = (s: TimeStep) =>
     parts.find(p => s.from >= p.from && s.from <= p.to) ?? parts[0];
-  const positions = steps.map(s => {
+  // Each step's slot on the track: its part, divided evenly.
+  const slots = steps.map(s => {
     const part = partOf(s);
     const own = steps.filter(x => partOf(x) === part);
-    return (
-      part.start +
-      ((part.end - part.start) * (own.indexOf(s) + 0.5)) / own.length
-    );
+    const width = (part.end - part.start) / own.length;
+    const start = part.start + width * own.indexOf(s);
+    return {start, end: start + width};
   });
+  const positions = slots.map(x => (x.start + x.end) / 2);
   return {
     positions,
+    slots,
     parts: parts.map(p => ({
       step: p.step,
       from: p.from,

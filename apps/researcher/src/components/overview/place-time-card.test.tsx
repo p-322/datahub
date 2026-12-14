@@ -22,12 +22,17 @@ jest.mock('./place-time-map', () => ({
     places,
     onPick,
   }: {
-    places: {path: string; name: string; count: number}[];
+    places: {path: string; name: string; count: number; trail?: number[]}[];
     onPick: (path: string) => void;
   }) => (
     <div data-testid="map">
       {places.map(p => (
-        <button key={p.path} type="button" onClick={() => onPick(p.path)}>
+        <button
+          key={p.path}
+          type="button"
+          data-trail={(p.trail ?? []).join(',')}
+          onClick={() => onPick(p.path)}
+        >
           {`${p.name}: ${p.count}`}
         </button>
       ))}
@@ -349,6 +354,154 @@ describe('the steps of the slider', () => {
     });
     expect(slider().value).toBe(at(1));
     expect(slider().getAttribute('aria-valuetext')).toBe('1860–1869');
+  });
+});
+
+// Bars of this search over the slider, the step travelling under the handle,
+// the current part's caption marked, counts in the customer's green (owner,
+// 2026-12-14, canvas screens 15 and 16).
+describe('the bars over the slider', () => {
+  const bars = () => screen.getAllByTestId('step-bar');
+  const px = (el: HTMLElement) => parseFloat(el.style.height);
+
+  it('has one bar per step, as high as its objects per year', () => {
+    show();
+    expect(bars()).toHaveLength(4);
+    // 10, 25, 0 and 45 objects a decade: 1, 2.5, 0 and 4.5 a year.
+    expect(px(bars()[0])).toBeCloseTo(8.9, 1);
+    expect(px(bars()[1])).toBeCloseTo(22.2, 1);
+    expect(px(bars()[3])).toBeCloseTo(40, 1);
+  });
+
+  it('marks the current bar, and with the toggle the bars before it', async () => {
+    show();
+    expect(bars().map(b => b.dataset.state)).toEqual([
+      'current',
+      'ahead',
+      'ahead',
+      'ahead',
+    ]);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {name: 'Up to and including this period'})
+      );
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(bars().map(b => b.dataset.state)).toEqual([
+      'counted',
+      'counted',
+      'current',
+      'ahead',
+    ]);
+  });
+
+  it('keeps an empty current bar visible', async () => {
+    show();
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(px(bars()[2])).toBe(4);
+  });
+
+  it('draws the bars and the museum bars in the green', () => {
+    show();
+    expect(bars()[0].getAttribute('class')).toContain('accent-700');
+    expect(bars()[1].getAttribute('class')).toContain('accent-200');
+    const museumBar = museumRow('Wereldmuseum').querySelector(
+      '[data-testid="museum-bar"]'
+    )!;
+    expect(museumBar.getAttribute('class')).toContain('bg-accent-600');
+  });
+});
+
+// The steps just passed fade out (owner, 2026-12-14): with "This period
+// only", the map also gets each place's count one step back (drawn at 50%)
+// and two steps back (25%), so a place does not blink off, and an empty step
+// does not empty the map. The bars of those two steps fade likewise.
+describe('the steps just passed', () => {
+  const trailOf = (name: RegExp) =>
+    screen.getByRole('button', {name}).dataset.trail;
+
+  it('hands the map the counts one and two steps back', async () => {
+    show();
+    expect(trailOf(/^Java/)).toBe('');
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(trailOf(/^Java/)).toBe('10');
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    // 1870-1879 is empty: Java 0 now, 20 one step back, 10 two back.
+    expect(screen.getByRole('button', {name: 'Java: 0'}).dataset.trail).toBe(
+      '20,10'
+    );
+    expect(trailOf(/^Provinsi Bali/)).toBe('5,0');
+  });
+
+  it('fades the bars of those two steps', async () => {
+    show();
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(screen.getAllByTestId('step-bar').map(b => b.dataset.state)).toEqual(
+      ['trail-2', 'trail-1', 'current', 'ahead']
+    );
+  });
+
+  it('has no trail when counting up to and including the step', async () => {
+    show();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', {name: 'Up to and including this period'})
+      );
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(trailOf(/^Java/)).toBe('');
+  });
+});
+
+describe('the step under the handle', () => {
+  it('travels with the handle, and is not repeated beside the track', async () => {
+    show();
+    const label = () => screen.getByTestId('step-label');
+    expect(label().textContent).toBe('1850–1859');
+    expect(screen.getAllByText('1850–1859')).toHaveLength(1);
+    expect(label().style.left).toBe('12.50%');
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(label().textContent).toBe('1860–1869');
+    expect(label().style.left).toBe('37.50%');
+  });
+
+  it('marks the caption of the part the handle is in', async () => {
+    show({
+      data: {
+        ...data,
+        decades: [step(1880, 3, 0, [['Wereldmuseum', 3]])],
+        years: [step(1900, 1, 0, [['Wereldmuseum', 1]])],
+        period: {from: 1880, to: 1903},
+        parts: [
+          {step: 10 as const, from: 1880, to: 1899, start: 0, end: 0.3},
+          {step: 1 as const, from: 1900, to: 1903, start: 0.3, end: 1},
+        ],
+      },
+    });
+    const current = () =>
+      screen
+        .getAllByTestId('part-caption')
+        .filter(c => c.dataset.current === 'true')
+        .map(c => c.textContent);
+    expect(current()).toEqual(['per decade']);
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'End'});
+    });
+    expect(current()).toEqual(['per year']);
   });
 });
 

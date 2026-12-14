@@ -3,7 +3,10 @@
 // The map of the time-and-place card (spec of 2026-12-14): country outlines
 // in the Equal Earth projection at every zoom level (decided by the owner on
 // 2026-12-14: continents at their true relative size), and a circle per place
-// sized by its objects. The outlines are world-atlas, shipped with the site
+// sized by its objects, in the customer's accent (decided by the owner on
+// 2026-12-14). With "this period only", each place's circles of one and two
+// steps back are drawn under it at 50% and 25%, so places fade out rather
+// than blink off (owner, 2026-12-14). The outlines are world-atlas, shipped with the site
 // in public/maps; the detailed ones are fetched only when zoomed in.
 import {useEffect, useMemo, useState} from 'react';
 import {geoEqualEarth, geoPath} from 'd3-geo';
@@ -40,6 +43,8 @@ export interface MapPlace {
   name: string;
   point: [number, number];
   count: number;
+  // The counts one and two steps back, drawn fading under the circle.
+  trail?: number[];
 }
 
 const sizes = {
@@ -122,6 +127,16 @@ export function PlaceTimeMap({
     })
     .filter(c => c.r > 0)
     .sort((a, b) => b.r - a.r);
+  const ghosts = places.flatMap(place => {
+    const [x, y] = projection([place.point[1], place.point[0]]) ?? [0, 0];
+    return (place.trail ?? []).map((count, k) => ({
+      key: `${place.path}|${k}`,
+      x,
+      y,
+      r: r(count),
+      opacity: k === 0 ? 0.5 : 0.25,
+    }));
+  });
   const named = chooseLabels(
     circles.map(c => ({
       ...c,
@@ -145,6 +160,19 @@ export function PlaceTimeMap({
           <path key={i} d={path(f) ?? undefined} />
         ))}
       </g>
+      <g aria-hidden="true" className="pointer-events-none">
+        {ghosts.map(g => (
+          <circle
+            key={g.key}
+            cx={g.x}
+            cy={g.y}
+            r={g.r}
+            opacity={g.r > 0 ? g.opacity : 0}
+            className="fill-accent-600 stroke-accent-700 motion-safe:transition-[r,opacity] motion-safe:duration-300"
+            fillOpacity={0.45}
+          />
+        ))}
+      </g>
       <g>
         {circles.map(c =>
           size === 'mini' ? (
@@ -153,8 +181,8 @@ export function PlaceTimeMap({
               cx={c.x}
               cy={c.y}
               r={c.r}
-              className="fill-ink-400 stroke-ink-600"
-              fillOpacity={0.55}
+              className="fill-accent-600 stroke-accent-700"
+              fillOpacity={0.45}
             />
           ) : (
             <g
@@ -176,8 +204,8 @@ export function PlaceTimeMap({
                 cx={c.x}
                 cy={c.y}
                 r={c.r}
-                className="fill-ink-400 stroke-ink-600 motion-safe:transition-[r] motion-safe:duration-300 hover:fill-ink-500"
-                fillOpacity={0.55}
+                className="fill-accent-600 stroke-accent-700 motion-safe:transition-[r] motion-safe:duration-300 hover:fill-accent-700"
+                fillOpacity={0.45}
               />
             </g>
           )
