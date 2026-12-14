@@ -171,7 +171,8 @@
     "pageNavigationProvenance": "Provenance",
     "pageNavigationProvider": "Data provider",
     "pageNavigationTop": "Top",
-    "nameFallback": "No title — {kind}"
+    "nameFallback": "No title — {kind}",
+    "metadataDisclaimer": ""
   },
   "LocalContextsNotices": {
     "attributionIncomplete": "Attribution Incomplete",

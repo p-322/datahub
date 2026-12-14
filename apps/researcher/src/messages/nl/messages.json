@@ -171,7 +171,8 @@
     "pageNavigationProvenance": "Herkomst",
     "pageNavigationProvider": "Data provider",
     "pageNavigationTop": "Top",
-    "nameFallback": "Geen titel — {kind}"
+    "nameFallback": "Geen titel — {kind}",
+    "metadataDisclaimer": ""
   },
   "LocalContextsNotices": {
     "attributionIncomplete": "Onvolledige Toeschrijving",

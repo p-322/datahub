@@ -13,6 +13,8 @@ import {LocalContextsNoticeEnrichment} from '@p-322/enricher';
 import {ProvidedBy} from '../provided-by';
 import Language from '../language';
 import {getTranslations} from 'next-intl/server';
+import {settings} from '@p-322/content';
+import {defaultNoticeOn, noticesToShow} from './notices-to-show';
 
 export default async function LocalContextsNotices() {
   const t = await getTranslations('LocalContextsNoticesOverview');
@@ -58,10 +60,11 @@ export default async function LocalContextsNotices() {
     label: tNotices('attributionIncompleteLabel'),
   };
 
-  const noticesToDisplay = [
-    ...(localContextsNotices?.map(mapNoticeToDisplay) || []),
+  const noticesToDisplay = noticesToShow({
+    fromCommunities: localContextsNotices?.map(mapNoticeToDisplay) || [],
     defaultNotice,
-  ];
+    showDefault: defaultNoticeOn(settings),
+  });
 
   return (
     <div className="my-16" id="localContextNotices">

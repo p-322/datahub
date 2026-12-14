@@ -19,6 +19,7 @@ import {LocaleEnum} from '@/definitions';
 import {ReadMoreText} from '@/components/read-more-text';
 import Provenance from './(provenance)/overview';
 import LocalContextsNotices from './local-contexts-notices/overview';
+import {MetadataDisclaimer} from './metadata-disclaimer';
 
 export const dynamic = 'force-dynamic';
 
@@ -271,6 +272,7 @@ export default async function Details({params}: Props) {
                 ))}
               </Metadata>
             </div>
+            <MetadataDisclaimer />
             <LocalContextsNotices />
           </main>
           <aside className="w-full lg:w-1/3 self-stretch flex flex-col justify-start order-1 lg:order-2">

@@ -21,6 +21,9 @@
   ],
   "pages": ["about"],
   "completeTexts": false,
+  "objectPage": {
+    "defaultNotice": true
+  },
   "home": {},
   "partners": [],
   "funding": {

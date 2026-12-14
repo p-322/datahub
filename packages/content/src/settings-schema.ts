@@ -71,6 +71,14 @@ export const settingsSchema = z.object({
   // Whether the customer means to word every interface text itself. If so,
   // `npm run content` names the texts it has not worded.
   completeTexts: z.boolean().default(false),
+  objectPage: z
+    .object({
+      // The "attribution incomplete" notice every object page ends its
+      // notices with. Colonial Collections shows a disclaimer instead
+      // (request 1, decided by the owner on 2026-12-14); Sawubona keeps it.
+      defaultNotice: z.boolean().default(true),
+    })
+    .default({}),
   home: z
     .object({
       // The photograph behind the title of the home page.
