@@ -14,6 +14,7 @@ import {feature} from 'topojson-client';
 import type {Topology, GeometryCollection} from 'topojson-specification';
 import type {Feature, Geometry} from 'geojson';
 import {chooseLabels} from '@/lib/overview/labels';
+import {zoomBox} from '@/lib/overview/zoom-box';
 
 type Outlines = Feature<Geometry>[];
 const cache = new Map<string, Promise<Outlines>>();
@@ -96,21 +97,25 @@ export function PlaceTimeMap({
         {type: 'Sphere'}
       );
     }
-    const lats = places.map(x => x.point[0]);
-    const lons = places.map(x => x.point[1]);
-    const midLon = (Math.min(...lons) + Math.max(...lons)) / 2;
-    const padLon = Math.max(4, (Math.max(...lons) - Math.min(...lons)) * 0.15);
-    const padLat = Math.max(3, (Math.max(...lats) - Math.min(...lats)) * 0.15);
-    return p.rotate([-midLon, 0]).fitExtent(
+    // The places' box (zoom-box.ts): their spread plus 15%, at least half
+    // a degree a side and 3 by 2 degrees in all.
+    const box = zoomBox(places.map(x => x.point));
+    return p.rotate([-box.middle, 0]).fitExtent(
       [
         [16, 18],
         [width - 16, height - 12],
       ],
       {
         type: 'MultiPoint',
+        // All four corners and the middles of the edges: in Equal Earth
+        // the box's edges curve, so two corners alone can cut a side off.
         coordinates: [
-          [Math.min(...lons) - padLon, Math.min(...lats) - padLat],
-          [Math.max(...lons) + padLon, Math.max(...lats) + padLat],
+          [box.west, box.south],
+          [box.middle, box.south],
+          [box.east, box.south],
+          [box.east, box.north],
+          [box.middle, box.north],
+          [box.west, box.north],
         ],
       }
     );
