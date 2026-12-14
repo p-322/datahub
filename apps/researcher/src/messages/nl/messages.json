@@ -850,5 +850,26 @@
     "undo": "Ongedaan maken",
     "undone": "Ongedaan gemaakt: {count, plural, one {# object} other {# objecten}} uit “{name}” gehaald.",
     "error": "De objecten konden niet worden toegevoegd. Probeer het opnieuw."
+  },
+  "PlaceTime": {
+    "title": "Waar en wanneer gemaakt, en bij welk museum",
+    "museums": "Bij welk museum",
+    "otherMuseums": "Overige musea",
+    "stepOnly": "Alleen deze periode",
+    "upTo": "Tot en met deze periode",
+    "play": "Afspelen",
+    "pause": "Pauzeren",
+    "period": "Periode",
+    "world": "Wereld",
+    "onMap": "Op de kaart: {count, number} objecten",
+    "inPeriod": "<b>{inPeriod, number}</b> van de {total, number} objecten uit je zoekopdracht vallen in {period}.",
+    "notOnMap": "{count, plural, one {# object heeft} other {# objecten hebben}} geen plaats van vervaardiging en {count, plural, one {staat} other {staan}} niet op de kaart.",
+    "nothingToPlace": "Geen van de {total, number} objecten uit je zoekopdracht heeft een plaats van vervaardiging, dus er is niets om op de kaart te zetten.",
+    "place": "{name}: {count, number} objecten",
+    "mapLabel": "Kaart: {count, number} objecten op {places, number} plaatsen, {period}",
+    "folded": "{period} · {count, number} objecten op de kaart",
+    "open": "Overzicht tonen: waar en wanneer gemaakt",
+    "openAndPlay": "Overzicht tonen en afspelen",
+    "trail": "Plaats"
   }
 }

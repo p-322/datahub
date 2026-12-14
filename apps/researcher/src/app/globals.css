@@ -59,6 +59,31 @@
 }
 
 @layer components {
+  /* The step slider of the time-and-place card (components/overview): a thin
+     blue-grey track and a dark handle; dark, not green, as it shows where
+     you are rather than a choice (canvas screen 13). */
+  .step-handle {
+    @apply h-6 cursor-pointer appearance-none bg-transparent focus:outline-none;
+  }
+  .step-handle::-webkit-slider-runnable-track {
+    @apply h-0.5 rounded bg-ink-200;
+  }
+  .step-handle::-moz-range-track {
+    @apply h-0.5 rounded bg-ink-200;
+  }
+  .step-handle::-webkit-slider-thumb {
+    @apply -mt-2 h-[18px] w-[18px] cursor-grab appearance-none rounded-full border-2 border-solid border-ink-800 bg-white;
+  }
+  .step-handle::-moz-range-thumb {
+    @apply h-3.5 w-3.5 cursor-grab rounded-full border-2 border-solid border-ink-800 bg-white;
+  }
+  .step-handle:focus-visible::-webkit-slider-thumb {
+    @apply ring-2 ring-sky-700 ring-offset-1;
+  }
+  .step-handle:focus-visible::-moz-range-thumb {
+    @apply ring-2 ring-sky-700 ring-offset-1;
+  }
+
   /* The two handles of the date slider (components/search/date-block):
      two range inputs on one track, so only the handles take the pointer. */
   .date-handle {

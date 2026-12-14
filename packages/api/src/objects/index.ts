@@ -60,6 +60,18 @@ export class HeritageObjects {
     return this.heritageObjectSearcher.documentsForExport(options);
   }
 
+  async overviewPlaces(
+    options: Parameters<HeritageObjectSearcher['overviewPlaces']>[0]
+  ) {
+    return this.heritageObjectSearcher.overviewPlaces(options);
+  }
+
+  async overviewSteps(
+    options: Parameters<HeritageObjectSearcher['overviewSteps']>[0]
+  ) {
+    return this.heritageObjectSearcher.overviewSteps(options);
+  }
+
   async idsOfSearch(
     options: Parameters<HeritageObjectSearcher['idsOfSearch']>[0]
   ) {

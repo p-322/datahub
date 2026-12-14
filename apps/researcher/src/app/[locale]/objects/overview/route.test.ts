@@ -1,0 +1,165 @@
+import {chipsToParam} from '@p-322/api/src/search-chips/chips';
+import type {Chip} from '@p-322/api/src/search-chips/chips';
+
+// What the time-and-place card asks the server (spec of 2026-12-14):
+// /<locale>/objects/overview?<the search>. The server finds the level from
+// the search's place counts, then asks for that level's steps, and sends the
+// places with their weighted points, the breadcrumb, the totals and the
+// steps. No places file, no card. Cached by the browser for a minute.
+
+const mockPlaces = jest.fn();
+const mockSteps = jest.fn();
+jest.mock('@/lib/heritage-objects-instance', () => ({
+  __esModule: true,
+  default: {
+    overviewPlaces: (...a: unknown[]) => mockPlaces(...a),
+    overviewSteps: (...a: unknown[]) => mockSteps(...a),
+  },
+}));
+
+let mockPoints: Record<string, [number, number]> = {};
+jest.mock('@/lib/overview/place-points', () => ({
+  get placePoints() {
+    return mockPoints;
+  },
+}));
+
+// eslint-disable-next-line import/first
+import {GET} from './route';
+
+const hoed: Chip = {kind: 'text', text: 'hoed', join: 'and', negated: false};
+const request = (search: string) =>
+  new Request(`https://datahub.example.org/nl/objects/overview?${search}`);
+const p = (path: string, count: number) => ({path, count});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPoints = {
+    Asia: [26.1, 76.6],
+    'Asia|South-eastern Asia': [2, 113],
+    'Asia|South-eastern Asia|Indonesia': [-2, 118],
+    'Asia|South-eastern Asia|Indonesia|Java': [-7.5, 110],
+    'Asia|South-eastern Asia|Indonesia|Provinsi Bali': [-8.4, 115.1],
+    'Asia|South-eastern Asia|Indonesia|Provinsi Bali|Bali': [-8.3, 115],
+    Africa: [5, 15],
+  };
+  mockSteps.mockResolvedValue({decades: [], centuries: []});
+});
+
+describe('the overview request', () => {
+  it("finds the level, then asks for its steps, with the search's chips", async () => {
+    mockPlaces.mockResolvedValue({
+      total: 1200,
+      located: 1000,
+      paths: [
+        p('Asia', 1000),
+        p('Asia|South-eastern Asia', 1000),
+        p('Asia|South-eastern Asia|Indonesia', 1000),
+        p('Asia|South-eastern Asia|Indonesia|Java', 600),
+        p('Asia|South-eastern Asia|Indonesia|Provinsi Bali', 400),
+        p('Asia|South-eastern Asia|Indonesia|Provinsi Bali|Bali', 400),
+      ],
+    });
+
+    const response = await GET(request(`q=${chipsToParam([hoed])}`), {
+      params: {locale: 'nl'},
+    });
+    const body = await response.json();
+
+    expect(mockPlaces).toHaveBeenCalledWith({locale: 'nl', chips: [hoed]});
+    expect(mockSteps).toHaveBeenCalledWith({
+      locale: 'nl',
+      chips: [hoed],
+      level: 'Asia|South-eastern Asia|Indonesia',
+    });
+    expect(body).toMatchObject({
+      available: true,
+      level: 'Asia|South-eastern Asia|Indonesia',
+      trail: [
+        {path: 'Asia', name: 'Asia'},
+        {path: 'Asia|South-eastern Asia', name: 'South-eastern Asia'},
+        {path: 'Asia|South-eastern Asia|Indonesia', name: 'Indonesia'},
+      ],
+      total: 1200,
+      located: 1000,
+      notOnMap: 200,
+      places: [
+        {
+          path: 'Asia|South-eastern Asia|Indonesia|Java',
+          name: 'Java',
+          point: [-7.5, 110],
+          hasChildren: false,
+        },
+        {
+          path: 'Asia|South-eastern Asia|Indonesia|Provinsi Bali',
+          name: 'Provinsi Bali',
+          hasChildren: true,
+        },
+      ],
+      decades: [],
+      centuries: [],
+    });
+    expect(response.headers.get('Cache-Control')).toBe('private, max-age=60');
+  });
+
+  it("weights a region's point by what lies under it", async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 90), p('Asia|South-eastern Asia', 90), p('Africa', 10)],
+    });
+
+    const body = await (
+      await GET(request(''), {params: {locale: 'en'}})
+    ).json();
+
+    expect(body.level).toBeNull();
+    expect(body.trail).toEqual([]);
+    const asia = body.places.find((x: {name: string}) => x.name === 'Asia');
+    expect(asia.point).toEqual([2, 113]);
+  });
+
+  it('counts the branches that are no places as not on the map, at the top', async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 70), p('Africa', 20), p('Natural Features', 10)],
+    });
+
+    const body = await (
+      await GET(request(''), {params: {locale: 'en'}})
+    ).json();
+
+    expect(body.places.map((x: {name: string}) => x.name)).toEqual([
+      'Asia',
+      'Africa',
+    ]);
+    expect(body.notOnMap).toBe(10);
+  });
+
+  it('leaves out a place without a point, and counts it as not on the map', async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 70), p('Atlantis', 30)],
+    });
+
+    const body = await (
+      await GET(request(''), {params: {locale: 'en'}})
+    ).json();
+
+    expect(body.places.map((x: {name: string}) => x.name)).toEqual(['Asia']);
+    expect(body.notOnMap).toBe(30);
+  });
+
+  it('says there is no card without a places file, and asks the index nothing', async () => {
+    mockPoints = {};
+
+    const body = await (
+      await GET(request(''), {params: {locale: 'en'}})
+    ).json();
+
+    expect(body).toEqual({available: false});
+    expect(mockPlaces).not.toHaveBeenCalled();
+  });
+});

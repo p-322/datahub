@@ -37,12 +37,12 @@ import {buildDateScale} from '@/lib/date-scale';
 import {ListStoreUpdater} from '@/components/list-store-updater';
 import {LocaleEnum} from '@/definitions';
 import {ResultsHeading} from '@/components/results/heading';
-import {ResultsOverview} from '@/components/results/overview';
 import {ConnectedSortMenu, ConnectedViewMenu} from '@/components/results/menus';
 import {
   ConnectedChipRow,
   ChipFacetTicks,
   ConnectedDateBlock,
+  ConnectedResultsOverview,
   ConnectedSearchBox,
 } from '@/components/search/connected';
 import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
@@ -383,7 +383,10 @@ export default async function SearchResults({searchParams = {}}: Props) {
                   ])
                 )}
               />
-              <ResultsOverview hasSearch={chips.length > 0} cards={[]} />
+              <ConnectedResultsOverview
+                hasSearch={chips.length > 0}
+                scale={scale}
+              />
             </div>
             <Notifications prefixFilters={['addToList']} />
             <HeritageObjectList

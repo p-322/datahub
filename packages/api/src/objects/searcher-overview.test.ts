@@ -1,0 +1,174 @@
+import {HeritageObjectSearcher, childrenPattern} from './searcher';
+import {Chip, chipsToQuery} from '../search-chips/chips';
+import {afterEach, describe, expect, it, jest} from '@jest/globals';
+
+// The counts behind the time-and-place card in the results' overview (spec
+// of 2026-12-14). Two requests, both with the search's own chips (the date
+// chip too): the places with their counts and the totals, from which the
+// card picks the level to draw; then, for that level, per decade and per
+// century of the start year, the counts per place one level down and per
+// museum. Measured on version 2 on 2026-12-14: the second for all objects
+// at the world level took 114 ms.
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const chips: Chip[] = [
+  {kind: 'text', text: 'hoed', join: 'and', negated: false},
+];
+const query = {
+  bool: {
+    must: [chipsToQuery(chips, 'nl')],
+    filter: [{term: {kind: 'HeritageObject'}}],
+  },
+};
+const reply = (body: unknown) =>
+  new Response(JSON.stringify(body), {status: 200});
+
+function searcher() {
+  return new HeritageObjectSearcher({
+    endpointUrl: 'http://voyager:9200/datahub',
+  });
+}
+
+describe('the pattern for one level of places', () => {
+  it('takes the top of the tree for no level', () => {
+    expect(childrenPattern(null)).toBe('[^|]+');
+  });
+
+  it('takes the places directly under a level', () => {
+    expect(childrenPattern('Asia|South-eastern Asia')).toBe(
+      'Asia\\|South-eastern Asia\\|[^|]+'
+    );
+  });
+
+  it('escapes what a regular expression would read as its own', () => {
+    expect(
+      childrenPattern('Europe|Western Europe|Netherlands (Kingdom of the)')
+    ).toBe(
+      'Europe\\|Western Europe\\|Netherlands \\(Kingdom of the\\)\\|[^|]+'
+    );
+    expect(childrenPattern('A.B+C*D?')).toBe('A\\.B\\+C\\*D\\?\\|[^|]+');
+  });
+});
+
+describe('the places of a search', () => {
+  it('counts every place path, the located objects and all objects', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 1200}, hits: []},
+        aggregations: {
+          paths: {
+            buckets: [
+              {key: 'Asia', doc_count: 900},
+              {key: 'Asia|South-eastern Asia', doc_count: 880},
+            ],
+          },
+          located: {doc_count: 1000},
+        },
+      })
+    );
+
+    const result = await searcher().overviewPlaces({locale: 'nl', chips});
+
+    expect(result).toEqual({
+      total: 1200,
+      located: 1000,
+      paths: [
+        {path: 'Asia', count: 900},
+        {path: 'Asia|South-eastern Asia', count: 880},
+      ],
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body).toMatchObject({size: 0, track_total_hits: true, query});
+    expect(body.aggs.paths.terms).toMatchObject({
+      field: 'facets.locationsCreatedPath.nl',
+      size: 20000,
+    });
+    expect(body.aggs.located).toEqual({
+      filter: {exists: {field: 'facets.locationsCreatedPath.nl'}},
+    });
+  });
+});
+
+describe('the steps of a search at one level', () => {
+  const step = (year: number, count: number) => ({
+    key: year,
+    doc_count: count,
+    places: {buckets: [{key: 'Asia|South-eastern Asia', doc_count: count}]},
+    museums: {buckets: [{key: 'Wereldmuseum', doc_count: count}]},
+  });
+
+  it('counts per decade and per century, per place one level down and per museum', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: [step(1880, 12), step(1890, 30)]},
+          centuries: {buckets: [step(1800, 42)]},
+        },
+      })
+    );
+
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: 'Asia',
+    });
+
+    expect(result.decades).toEqual([
+      {
+        year: 1880,
+        count: 12,
+        places: [{path: 'Asia|South-eastern Asia', count: 12}],
+        museums: [{name: 'Wereldmuseum', count: 12}],
+      },
+      {
+        year: 1890,
+        count: 30,
+        places: [{path: 'Asia|South-eastern Asia', count: 30}],
+        museums: [{name: 'Wereldmuseum', count: 30}],
+      },
+    ]);
+    expect(result.centuries[0]).toMatchObject({year: 1800, count: 42});
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body).toMatchObject({size: 0, query});
+    for (const [name, interval] of [
+      ['decades', 10],
+      ['centuries', 100],
+    ] as const) {
+      const agg = body.aggs[name];
+      expect(agg.histogram).toEqual({
+        field: 'facets.yearCreatedStart',
+        interval,
+        min_doc_count: 1,
+      });
+      expect(agg.aggs.places.terms).toMatchObject({
+        field: 'facets.locationsCreatedPath.nl',
+        include: 'Asia\\|[^|]+',
+      });
+      expect(agg.aggs.museums.terms).toMatchObject({
+        field: 'facets.publisher.nl',
+      });
+    }
+  });
+
+  it('takes the top of the tree when there is no level', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {decades: {buckets: []}, centuries: {buckets: []}},
+      })
+    );
+
+    await searcher().overviewSteps({locale: 'en', chips, level: null});
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.decades.aggs.places.terms.include).toBe('[^|]+');
+    expect(body.aggs.decades.aggs.places.terms.field).toBe(
+      'facets.locationsCreatedPath.en'
+    );
+  });
+});

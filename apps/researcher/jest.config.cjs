@@ -15,6 +15,11 @@ const customJestConfig = {
     // folder is in use.
     'current/settings\\.json$':
       '<rootDir>/../../packages/content/example/settings.json',
+    // d3-geo and d3-array, for the map of the results' overview, ship as
+    // .mjs modules, which the tests do not transform; their UMD builds are
+    // the same code as plain scripts.
+    '^d3-geo$': '<rootDir>/../../node_modules/d3-geo/dist/d3-geo.js',
+    '^d3-array$': '<rootDir>/../../node_modules/d3-array/dist/d3-array.js',
   },
   /**
    * Don't try to transform the package `next-intl`, or else you will get the error:

@@ -80,3 +80,62 @@ describe('the overview', () => {
     expect(container.textContent).toBe('');
   });
 });
+
+// The time-and-place card (spec of 2026-12-14) needs the band's whole width
+// and its own height, and its own folded line: a small map, the period and a
+// play button, any of which opens the band.
+describe('a wide card with a folded line of its own', () => {
+  const wide = (onPlay = jest.fn()) => [
+    {
+      id: 'placeTime',
+      title: 'Where and when made',
+      wide: true,
+      content: <p>map</p>,
+      folded: (open: () => void) => (
+        <span>
+          <button type="button" onClick={open}>
+            small map
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onPlay();
+              open();
+            }}
+          >
+            play
+          </button>
+        </span>
+      ),
+    },
+  ];
+
+  it('spans the band, at its own height', () => {
+    show(true, wide());
+    const card = screen.getByText('map').parentElement!;
+    expect(card.className).toContain('col-span-full');
+    expect(card.className).not.toContain('h-32');
+  });
+
+  it('shows its folded line when the band is folded, and that line opens it', async () => {
+    window.localStorage.setItem(overviewStorageKey, 'closed');
+    const onPlay = jest.fn();
+    show(true, wide(onPlay));
+    expect(screen.queryByText('map')).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'play'}));
+    });
+    expect(onPlay).toHaveBeenCalled();
+    expect(screen.getByText('map')).toBeTruthy();
+    expect(window.localStorage.getItem(overviewStorageKey)).toBe('open');
+  });
+
+  it('opens from the small map as well', async () => {
+    window.localStorage.setItem(overviewStorageKey, 'closed');
+    show(true, wide());
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'small map'}));
+    });
+    expect(screen.getByText('map')).toBeTruthy();
+  });
+});

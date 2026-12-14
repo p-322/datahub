@@ -55,6 +55,23 @@ export type ConstructorOptions = z.infer<typeof constructorOptionsSchema>;
 
 type FacetName = keyof typeof facetFields;
 
+// One step of the time-and-place card: the objects whose dating starts in it,
+// per place one level down and per museum (spec of 2026-12-14).
+export interface OverviewStep {
+  year: number;
+  count: number;
+  places: {path: string; count: number}[];
+  museums: {name: string; count: number}[];
+}
+
+// The paths one level below a place, as an Elasticsearch `include` pattern
+// (a Lucene regular expression, which reads these characters as its own).
+const regexpSpecial = /[.?+*|{}[\]()"\\#@&<>~]/g;
+export function childrenPattern(level: string | null): string {
+  if (level === null) return '[^|]+';
+  return `${level.replace(regexpSpecial, c => `\\${c}`)}\\|[^|]+`;
+}
+
 // An Elasticsearch integer_range of years, open where the date is open.
 const dateCreatedField = 'facets.dateCreated';
 // Kept for sorting: a range field cannot be sorted on.
@@ -532,6 +549,114 @@ export class HeritageObjectSearcher {
         })
       );
     return {total, ids: fetched.hits.hits.map(hit => hit._source.id)};
+  }
+
+  // The time-and-place card (spec of 2026-12-14). Not built yet.
+  async overviewPlaces(options: SearchOptions): Promise<{
+    total: number;
+    located: number;
+    paths: {path: string; count: number}[];
+  }> {
+    const opts = searchOptionsSchema.parse(options);
+    const {query} = this.buildRequest(opts);
+    const field = this.facetField('locations', opts.locale);
+    const raw = z
+      .object({
+        hits: z.object({total: z.object({value: z.number()})}),
+        aggregations: z.object({
+          paths: z.object({
+            buckets: z.array(
+              z.object({key: z.string(), doc_count: z.number()})
+            ),
+          }),
+          located: z.object({doc_count: z.number()}),
+        }),
+      })
+      .parse(
+        await this.client.search<unknown>({
+          size: 0,
+          track_total_hits: true,
+          query,
+          aggs: {
+            paths: {terms: {field, size: facetBucketSize}},
+            located: {filter: {exists: {field}}},
+          },
+        })
+      );
+    return {
+      total: raw.hits.total.value,
+      located: raw.aggregations.located.doc_count,
+      paths: raw.aggregations.paths.buckets.map(b => ({
+        path: b.key,
+        count: b.doc_count,
+      })),
+    };
+  }
+
+  // Per decade and per century of the start year: the counts per place one
+  // level below `level` and per museum (spec of 2026-12-14).
+  async overviewSteps(
+    options: SearchOptions & {level: string | null}
+  ): Promise<{decades: OverviewStep[]; centuries: OverviewStep[]}> {
+    const {level, ...rest} = options;
+    const opts = searchOptionsSchema.parse(rest);
+    const {query} = this.buildRequest(opts);
+    const per = (interval: number) => ({
+      histogram: {field: yearCreatedStartField, interval, min_doc_count: 1},
+      aggs: {
+        places: {
+          terms: {
+            field: this.facetField('locations', opts.locale),
+            include: childrenPattern(level),
+            size: 1000,
+          },
+        },
+        museums: {
+          terms: {field: this.facetField('publishers', opts.locale), size: 200},
+        },
+      },
+    });
+    const buckets = z.object({
+      buckets: z.array(
+        z.object({
+          key: z.number(),
+          doc_count: z.number(),
+          places: z.object({
+            buckets: z.array(
+              z.object({key: z.string(), doc_count: z.number()})
+            ),
+          }),
+          museums: z.object({
+            buckets: z.array(
+              z.object({key: z.string(), doc_count: z.number()})
+            ),
+          }),
+        })
+      ),
+    });
+    const raw = z
+      .object({aggregations: z.object({decades: buckets, centuries: buckets})})
+      .parse(
+        await this.client.search<unknown>({
+          size: 0,
+          query,
+          aggs: {decades: per(10), centuries: per(100)},
+        })
+      );
+    const toSteps = (b: z.infer<typeof buckets>): OverviewStep[] =>
+      b.buckets.map(x => ({
+        year: Math.round(x.key),
+        count: x.doc_count,
+        places: x.places.buckets.map(p => ({path: p.key, count: p.doc_count})),
+        museums: x.museums.buckets.map(m => ({
+          name: m.key,
+          count: m.doc_count,
+        })),
+      }));
+    return {
+      decades: toSteps(raw.aggregations.decades),
+      centuries: toSteps(raw.aggregations.centuries),
+    };
   }
 
   // The whole collection's counts by decade and century, for the scale of

@@ -1,3 +1,4 @@
+import {placesFile, placesFileContent} from './places';
 import {
   cpSync,
   existsSync,
@@ -100,6 +101,8 @@ function main() {
     join(currentFolder, stylesheetFile),
     customerStylesheet(folder)
   );
+  // The points of the places of creation; empty for a site without a map.
+  writeFileSync(join(currentFolder, placesFile), placesFileContent(folder));
 
   console.log(`The datahub now builds "${settings.siteName}", from ${folder}.`);
 

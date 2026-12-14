@@ -850,5 +850,26 @@
     "undo": "Undo",
     "undone": "Undone: {count, plural, one {# object} other {# objects}} removed from “{name}”.",
     "error": "The objects could not be added. Try again."
+  },
+  "PlaceTime": {
+    "title": "Where and when made, and which museum holds them",
+    "museums": "Which museum",
+    "otherMuseums": "Other museums",
+    "stepOnly": "This period only",
+    "upTo": "Up to and including this period",
+    "play": "Play",
+    "pause": "Pause",
+    "period": "Period",
+    "world": "World",
+    "onMap": "On the map: {count, number} objects",
+    "inPeriod": "<b>{inPeriod, number}</b> of the {total, number} objects in your search fall in {period}.",
+    "notOnMap": "{count, plural, one {# object has} other {# objects have}} no place of creation and {count, plural, one {is} other {are}} not on the map.",
+    "nothingToPlace": "None of the {total, number} objects in your search has a place of creation, so there is nothing to put on the map.",
+    "place": "{name}: {count, number} objects",
+    "mapLabel": "Map: {count, number} objects in {places, number} places, {period}",
+    "folded": "{period} · {count, number} objects on the map",
+    "open": "Show the overview: where and when made",
+    "openAndPlay": "Show the overview and play",
+    "trail": "Place"
   }
 }

@@ -3,6 +3,7 @@ import {join} from 'node:path';
 import type {ZodIssue} from 'zod';
 import {locales, missingPageFiles} from './pages';
 import {replaceableParts, unknownPartFiles} from './parts';
+import {checkPlaces, placesFile} from './places';
 import {
   filesNamedIn,
   settingsSchema,
@@ -127,6 +128,16 @@ export function checkContentFolder({folder}: Options) {
         `Those are: ${replaceableParts.join(', ')}. ` +
         'Files of your own that such a part uses go in a folder under parts/.'
     );
+  }
+
+  // The points of the places of creation, for the map (spec of 2026-12-14).
+  const places = readJson(join(folder, placesFile));
+  if (places.found) {
+    if (places.error) {
+      problems.push(`${placesFile} is not valid JSON: ${places.error}.`);
+    } else {
+      problems.push(...checkPlaces(places.value));
+    }
   }
 
   const themeFile = readJson(join(folder, 'theme/theme.json'));

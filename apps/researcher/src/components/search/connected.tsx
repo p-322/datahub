@@ -13,7 +13,7 @@ import {
 import {FacetTicks, FacetTicksProvider} from '@p-322/ui/list/facet-ticks';
 import {ListProvider, ListProviderProps, useListStore} from '@p-322/list-store';
 import {useLocale, useTranslations} from 'next-intl';
-import {ReactNode, useCallback, useMemo} from 'react';
+import {ReactNode, useCallback, useEffect, useMemo, useState} from 'react';
 import {chipsFilterTransform, facetTickState} from '@/lib/search-chips';
 import {findTerms, suggest} from '@/lib/search-chips-actions';
 import {SearchBox} from './search-box';
@@ -21,6 +21,12 @@ import {ChipRow} from './chip-row';
 import {DateBlock, DateHistogram} from './date-block';
 import type {Stretch} from '@/lib/date-scale';
 import {chipLabel} from '@/lib/chip-label';
+import {ResultsOverview} from '@/components/results/overview';
+import {
+  FoldedPlaceTime,
+  PlaceTimeCard,
+  PlaceTimeData,
+} from '@/components/overview/place-time-card';
 
 function useChips(): [Chip[], (chips: Chip[]) => void] {
   const q = useListStore(s => s.selectedFilters.q);
@@ -171,4 +177,74 @@ export function ConnectedDateBlock({
       onChipsChange={onChipsChange}
     />
   );
+}
+
+// Band 3 with the time-and-place card (spec of 2026-12-14). The card asks
+// for its own data once the page is shown, so the results never wait for
+// the map; a site without a places file gets no card.
+export function ConnectedResultsOverview({
+  hasSearch,
+  scale,
+}: {
+  hasSearch: boolean;
+  scale: Stretch[];
+}) {
+  const [chips, onChipsChange] = useChips();
+  const locale = useLocale();
+  const t = useTranslations('PlaceTime');
+  const [data, setData] = useState<PlaceTimeData | undefined>();
+  const [autoPlay, setAutoPlay] = useState(false);
+  const q = chips.length > 0 ? chipsToParam(chips) : '';
+
+  useEffect(() => {
+    if (scale.length === 0) return;
+    const controller = new AbortController();
+    fetch(
+      `/${locale}/objects/overview${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+      {signal: controller.signal}
+    )
+      .then(r => (r.ok ? r.json() : {available: false}))
+      .then(body =>
+        setData(body.available ? (body as PlaceTimeData) : undefined)
+      )
+      .catch(() => {
+        // Aborted for a newer search, or failed: the band stays without it.
+      });
+    return () => controller.abort();
+  }, [q, locale, scale.length]);
+
+  const cards = data
+    ? [
+        {
+          id: 'placeTime',
+          title: t('title'),
+          wide: true,
+          content: (
+            <PlaceTimeCard
+              data={data}
+              scale={scale}
+              chips={chips}
+              onChipsChange={onChipsChange}
+              autoPlay={autoPlay}
+            />
+          ),
+          folded: (open: () => void) => (
+            <FoldedPlaceTime
+              data={data}
+              scale={scale}
+              chips={chips}
+              onOpen={() => {
+                setAutoPlay(false);
+                open();
+              }}
+              onPlay={() => {
+                setAutoPlay(true);
+                open();
+              }}
+            />
+          ),
+        },
+      ]
+    : [];
+  return <ResultsOverview hasSearch={hasSearch} cards={cards} />;
 }
