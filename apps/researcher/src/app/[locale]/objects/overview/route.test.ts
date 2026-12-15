@@ -214,6 +214,45 @@ describe('the overview request', () => {
     expect(body.elsewhere).toEqual({count: 14, name: 'Indonesia'});
   });
 
+  // Zoomed in on a chosen place with nothing below it (owner, 2026-12-15):
+  // its counts per step come from the level above, where it is one of the
+  // places counted.
+  it('counts a chosen place with nothing below it from the level above', async () => {
+    const java: Chip = {
+      kind: 'term',
+      facet: 'locations',
+      terms: [
+        {
+          id: 'Asia|South-eastern Asia|Indonesia|Java',
+          name: 'Java',
+          excluded: [],
+        },
+      ],
+      match: 'any',
+      join: 'and',
+      negated: false,
+    };
+    mockPlaces.mockResolvedValue({
+      total: 600,
+      located: 600,
+      paths: [
+        p('Asia', 600),
+        p('Asia|South-eastern Asia', 600),
+        p('Asia|South-eastern Asia|Indonesia', 600),
+        p('Asia|South-eastern Asia|Indonesia|Java', 600),
+      ],
+    });
+    const response = await GET(request(`q=${chipsToParam([java])}`), {
+      params: {locale: 'nl'},
+    });
+    const body = await response.json();
+    expect(body.level).toBe('Asia|South-eastern Asia|Indonesia|Java');
+    expect(body.places.map((x: {name: string}) => x.name)).toEqual(['Java']);
+    expect(mockSteps.mock.calls[0][0].level).toBe(
+      'Asia|South-eastern Asia|Indonesia'
+    );
+  });
+
   it('has nothing elsewhere without a chosen place', async () => {
     mockPlaces.mockResolvedValue({
       total: 100,

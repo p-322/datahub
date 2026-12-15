@@ -61,10 +61,19 @@ export async function GET(
   );
   const parts = divisions({period, decades});
   const yearPart = dated.length > 0 ? parts.find(p => p.step === 1) : undefined;
+  // Zoomed in on a place with nothing below it, the map draws that place:
+  // its counts come from the level above (owner, 2026-12-15).
+  const onItself =
+    level !== null && places.length === 1 && places[0].path === level;
+  const stepsLevel = onItself
+    ? level.includes('|')
+      ? level.slice(0, level.lastIndexOf('|'))
+      : null
+    : level;
   const steps = await heritageObjects.overviewSteps({
     locale,
     chips,
-    level,
+    level: stepsLevel,
     ...(outside.length > 0 ? {outside} : {}),
     ...(yearPart ? {years: {from: yearPart.from, to: yearPart.to}} : {}),
     ...(dated.length > 0 ? {period} : {}),

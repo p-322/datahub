@@ -5,7 +5,8 @@
 // 2026-12-14: continents at their true relative size), and a circle per place
 // sized by its objects, in the customer's accent (decided by the owner on
 // 2026-12-14). With "this period only", each place's circles of one and two
-// steps back are drawn under it at 50% and 25%, so places fade out rather
+// steps back are drawn under it at 50% and 25%, in the blue-greys (owner,
+// 2026-12-15: green only for the current step), so places fade out rather
 // than blink off (owner, 2026-12-14). The outlines are world-atlas, shipped with the site
 // in public/maps; the detailed ones are fetched only when zoomed in.
 import {useEffect, useMemo, useState} from 'react';
@@ -175,8 +176,8 @@ export function PlaceTimeMap({
             cy={g.y}
             r={g.r}
             opacity={g.r > 0 ? g.opacity : 0}
-            className="fill-accent-600 stroke-accent-700 motion-safe:transition-[r,opacity] motion-safe:duration-300"
-            fillOpacity={0.45}
+            className="fill-ink-400 stroke-ink-600 motion-safe:transition-[r,opacity] motion-safe:duration-300"
+            fillOpacity={0.55}
           />
         ))}
       </g>

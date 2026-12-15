@@ -116,6 +116,16 @@ export function mapLevel({
         : single && single.count >= total && total > 0
           ? single
           : undefined;
+    // The chosen place with nothing below it: zoomed in on itself (owner,
+    // 2026-12-15).
+    if (
+      useFloor &&
+      next &&
+      next.path === floor &&
+      !childrenOf(next.path, paths).length
+    ) {
+      return {level: floor, places: [next]};
+    }
     if (!next || !childrenOf(next.path, paths).length) {
       if (next && level === null && places.length === 0) {
         return {level: next.path, places: []};

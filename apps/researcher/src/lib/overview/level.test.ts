@@ -179,14 +179,16 @@ describe('the level of the map with a place chosen', () => {
     });
   });
 
-  it('shows the chosen place itself when nothing lies below it', () => {
+  // Zoomed in on the chosen place itself (owner, 2026-12-15: staying a
+  // level up "is counterintuitive").
+  it('zooms in on the chosen place itself when nothing lies below it', () => {
     expect(
       mapLevel({
         located: 15,
         paths: [p('Asia', 15), p(SEA, 15), p(ID, 15), p('Europe', 4)],
         floor: ID,
       })
-    ).toEqual({level: SEA, places: [p(ID, 15)]});
+    ).toEqual({level: ID, places: [p(ID, 15)]});
   });
 
   it('names the places outside the chosen one, one per branch', () => {

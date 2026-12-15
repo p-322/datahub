@@ -129,6 +129,9 @@ export function PlaceTimeCard({
   const {period, steps, track} = usePeriod(data);
   const last = Math.max(0, steps.length - 1);
   const [index, setIndexState] = useState(0);
+  // The bar under the pointer, previewed under the slider (owner,
+  // 2026-12-15).
+  const [preview, setPreview] = useState<number | null>(null);
   const [mode, setMode] = useState<'step' | 'upTo'>('step');
   const [playing, setPlayingState] = useState(autoPlay);
   // The step and whether it plays, read by the timer and the buttons as they
@@ -213,13 +216,14 @@ export function PlaceTimeCard({
           : mode === 'step' && i === index - 2
             ? 'trail-2'
             : 'ahead';
+  // Green for the current step only; the rest in the blue-greys (owner,
+  // 2026-12-15).
   const barClass = {
-    current: 'bg-accent-700',
-    counted: 'bg-accent-600',
-    // Fading without transparency, which turns the green grey over white.
-    'trail-1': 'bg-accent-500',
-    'trail-2': 'bg-accent-400',
-    ahead: 'bg-accent-300',
+    current: 'bg-accent-600',
+    counted: 'bg-ink-400',
+    'trail-1': 'bg-ink-500',
+    'trail-2': 'bg-ink-400',
+    ahead: 'bg-ink-300',
   };
   const onMap = places.reduce((sum, p) => sum + p.count, 0);
   const inPeriod = steps.reduce((sum, s) => sum + s.count, 0);
@@ -234,11 +238,21 @@ export function PlaceTimeCard({
       ? span(current.from, current.to)
       : span(steps[0].from, current.to)
     : '';
+  const previewed = preview === null ? undefined : steps[preview];
+  const labelled = previewed
+    ? {
+        preview: true,
+        at: track.positions[preview!] ?? 0,
+        text: span(previewed.from, previewed.to),
+      }
+    : {preview: false, at: track.positions[index] ?? 0, text: stepLabel};
   const n = (x: number) => format.number(x);
 
+  // Every circle with objects in this step narrows the location chip to its
+  // place, whether or not places lie below it (owner, 2026-12-15).
   const pick = (path: string) => {
-    const place = data.places.find(p => p.path === path);
-    if (!place?.hasChildren) return;
+    const place = places.find(p => p.path === path);
+    if (!place || place.count <= 0) return;
     onChipsChange(withPlace(chips, place));
   };
 
@@ -394,20 +408,31 @@ export function PlaceTimeCard({
               const floor = state === 'current' ? 4 : perYear[i] > 0 ? 2 : 0;
               const height = Math.max(floor, Math.round(scaled * 10) / 10);
               const slot = track.slots[i];
+              // The whole slot, 40 px high, is the target, however low the
+              // bar; pointing previews its period, a click moves there.
               return (
                 <span
                   key={step.from}
-                  data-testid="step-bar"
-                  data-state={state}
-                  className={`absolute bottom-0 ${barClass[state]} motion-safe:transition-[opacity,background-color] motion-safe:duration-300`}
+                  className="absolute inset-y-0 cursor-pointer"
                   style={{
-                    left: `calc(${(slot.start * 100).toFixed(3)}% + 0.5px)`,
-                    width: `calc(${((slot.end - slot.start) * 100).toFixed(
-                      3
-                    )}% - 1px)`,
-                    height: `${height}px`,
+                    left: `${(slot.start * 100).toFixed(3)}%`,
+                    width: `${((slot.end - slot.start) * 100).toFixed(3)}%`,
                   }}
-                />
+                  onMouseEnter={() => setPreview(i)}
+                  onMouseLeave={() => setPreview(p => (p === i ? null : p))}
+                  onClick={() => {
+                    setPlaying(false);
+                    setIndex(i);
+                    setPreview(null);
+                  }}
+                >
+                  <span
+                    data-testid="step-bar"
+                    data-state={state}
+                    className={`absolute inset-x-[0.5px] bottom-0 ${barClass[state]} motion-safe:transition-[opacity,background-color] motion-safe:duration-300`}
+                    style={{height: `${height}px`}}
+                  />
+                </span>
               );
             })}
           </div>
@@ -448,19 +473,22 @@ export function PlaceTimeCard({
           <div className="relative mx-[9px] h-5" aria-hidden="true">
             <span
               data-testid="step-label"
-              className="absolute top-0 whitespace-nowrap text-sm font-semibold leading-5 text-ink-800"
+              data-preview={labelled.preview}
+              className={`absolute top-0 whitespace-nowrap text-sm font-semibold leading-5 ${
+                labelled.preview ? 'text-ink-500' : 'text-ink-800'
+              }`}
               style={{
-                left: `${((track.positions[index] ?? 0) * 100).toFixed(2)}%`,
+                left: `${(labelled.at * 100).toFixed(2)}%`,
                 transform: `translateX(${
-                  (track.positions[index] ?? 0) > 0.92
+                  labelled.at > 0.92
                     ? '-100%'
-                    : (track.positions[index] ?? 0) < 0.08
+                    : labelled.at < 0.08
                       ? '0%'
                       : '-50%'
                 })`,
               }}
             >
-              {stepLabel}
+              {labelled.text}
             </span>
           </div>
           {/* The parts of the track: the year where the step changes,

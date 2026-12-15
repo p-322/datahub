@@ -448,10 +448,20 @@ describe('the bars over the slider', () => {
     expect(px(bars()[2])).toBe(4);
   });
 
-  it('draws the bars and the museum bars in the green', () => {
+  // Green for the current step only; the rest in the blue-greys (owner,
+  // 2026-12-15).
+  it('draws the current bar and the museum bars in green, the others blue-grey', async () => {
     show();
-    expect(bars()[0].getAttribute('class')).toContain('accent-700');
-    expect(bars()[1].getAttribute('class')).toContain('accent-300');
+    expect(bars()[0].getAttribute('class')).toContain('bg-accent-600');
+    expect(bars()[1].getAttribute('class')).toContain('bg-ink-300');
+    expect(bars()[1].getAttribute('class')).not.toContain('accent');
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    expect(bars()[0].getAttribute('class')).toContain('bg-ink-400');
+    expect(bars()[1].getAttribute('class')).toContain('bg-ink-500');
+    expect(bars()[2].getAttribute('class')).toContain('bg-accent-600');
     const museumBar = museumRow('Wereldmuseum').querySelector(
       '[data-testid="museum-bar"]'
     )!;
@@ -526,6 +536,43 @@ describe('the steps just passed', () => {
   });
 });
 
+// Pointing at a bar previews its period under the slider; clicking moves
+// the slider there (owner, 2026-12-15).
+describe('pointing at the bars', () => {
+  const bars = () => screen.getAllByTestId('step-bar');
+  const label = () => screen.getByTestId('step-label');
+
+  it('shows the period of the bar under the pointer, and the step again after', async () => {
+    show();
+    await act(async () => {
+      fireEvent.mouseEnter(bars()[2]);
+    });
+    expect(label().textContent).toBe('1870–1879');
+    expect(label().dataset.preview).toBe('true');
+    expect(label().style.left).toBe('62.50%');
+    expect(slider().getAttribute('aria-valuetext')).toBe('1850–1859');
+    await act(async () => {
+      fireEvent.mouseLeave(bars()[2]);
+    });
+    expect(label().textContent).toBe('1850–1859');
+    expect(label().dataset.preview).toBe('false');
+  });
+
+  it('moves the slider to the bar clicked, and pauses', async () => {
+    jest.useFakeTimers();
+    show();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Play'}));
+    });
+    await act(async () => {
+      fireEvent.click(bars()[3]);
+      jest.advanceTimersByTime(2000);
+    });
+    expect(slider().getAttribute('aria-valuetext')).toBe('1880–1889');
+    expect(screen.getByRole('button', {name: 'Play'})).toBeTruthy();
+  });
+});
+
 describe('the step under the handle', () => {
   it('travels with the handle, and is not repeated beside the track', async () => {
     show();
@@ -587,7 +634,32 @@ describe('clicking', () => {
     ]);
   });
 
-  it('a place with nothing under it changes nothing', async () => {
+  // Every circle of the current step can be clicked (owner, 2026-12-15),
+  // whether or not places lie below it.
+  it('a place with nothing under it narrows the location chip to it too', async () => {
+    const {onChipsChange} = show();
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Provinsi Bali: 5'}));
+    });
+    expect(onChipsChange).toHaveBeenCalledWith([
+      period,
+      {
+        ...indonesia,
+        terms: [
+          {
+            id: 'Asia|South-eastern Asia|Indonesia|Provinsi Bali',
+            name: 'Provinsi Bali',
+            excluded: [],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('a place with no objects in this step changes nothing', async () => {
     const {onChipsChange} = show();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', {name: 'Provinsi Bali: 0'}));
