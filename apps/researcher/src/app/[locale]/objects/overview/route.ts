@@ -67,6 +67,7 @@ export async function GET(
     level,
     ...(outside.length > 0 ? {outside} : {}),
     ...(yearPart ? {years: {from: yearPart.from, to: yearPart.to}} : {}),
+    ...(dated.length > 0 ? {period} : {}),
   });
 
   const counts = new Map(paths.map(p => [p.path, p.count]));
@@ -111,6 +112,7 @@ export async function GET(
       centuries: steps.centuries,
       years: steps.years ?? [],
       millennia: steps.millennia ?? [],
+      outsidePeriod: steps.outsidePeriod ?? {before: 0, after: 0, noStart: 0},
       period,
       parts,
       elsewhere:

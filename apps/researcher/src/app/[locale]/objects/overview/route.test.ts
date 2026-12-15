@@ -268,6 +268,7 @@ describe('the overview request', () => {
       chips: [dated],
       level: null,
       years: {from: 1860, to: 1889},
+      period: {from: 1801, to: 1901},
     });
     expect(body.period).toEqual({from: 1801, to: 1901});
     expect(
@@ -283,6 +284,29 @@ describe('the overview request', () => {
     ]);
     expect(body.years).toEqual(years);
     expect(body.millennia).toEqual([]);
+  });
+
+  // The objects not on the timeline (owner, 2026-12-15), passed on.
+  it('passes on how many objects of the search are outside the period', async () => {
+    mockPlaces.mockResolvedValue({
+      total: 100,
+      located: 100,
+      paths: [p('Asia', 100)],
+      decades: [{year: 1850, count: 40}],
+    });
+    mockSteps.mockResolvedValue({
+      decades: [],
+      centuries: [],
+      outsidePeriod: {before: 50, after: 0, noStart: 10},
+    });
+    const response = await GET(request(`q=${chipsToParam([hoed])}`), {
+      params: {locale: 'nl'},
+    });
+    expect((await response.json()).outsidePeriod).toEqual({
+      before: 50,
+      after: 0,
+      noStart: 10,
+    });
   });
 
   it("runs an open period to the search's first and last dated decade", async () => {

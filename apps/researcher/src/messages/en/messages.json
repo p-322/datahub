@@ -861,8 +861,8 @@
     "pause": "Pause",
     "period": "Period",
     "world": "World",
-    "onMap": "On the map: {count, number} objects",
-    "inPeriod": "<b>{inPeriod, number}</b> of the {total, number} objects in your search fall in {period}.",
+    "onMap": "On the map in {period}: {count, number} objects",
+    "inPeriod": "<b>{inPeriod, number}</b> of the {total, number} objects in your search begin in {period}.",
     "notOnMap": "{count, plural, one {# object has} other {# objects have}} no place of creation and {count, plural, one {is} other {are}} not on the map.",
     "nothingToPlace": "None of the {total, number} objects in your search has a place of creation, so there is nothing to put on the map.",
     "place": "{name}: {count, number} objects",
@@ -875,6 +875,10 @@
     "perDecade": "per decade",
     "perYear": "per year",
     "elsewhere": "{count, plural, one {# object was} other {# objects were}} also made outside {place}. Those places are not on the map.",
-    "perMillennium": "per millennium"
+    "perMillennium": "per millennium",
+    "offTimeline": "{count, plural, one {# object in your search is} other {# objects in your search are}} not on the timeline: {reasons}.",
+    "begunEarlier": "{count, number} begun earlier",
+    "begunLater": "{count, number} begun later",
+    "noStartYear": "{count, number} without a start year"
   }
 }

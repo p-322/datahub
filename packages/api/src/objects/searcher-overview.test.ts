@@ -344,4 +344,58 @@ describe('the steps of a search at one level', () => {
     });
     expect(result.years).toEqual([]);
   });
+  // Objects of the search outside the slider's period (owner, 2026-12-15):
+  // begun before it, begun after it, or with no start year at all.
+  it('counts the objects whose start year is not in the period', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: []},
+          centuries: {buckets: []},
+          before: {doc_count: 9100},
+          after: {doc_count: 3},
+          noStart: {doc_count: 2480},
+        },
+      })
+    );
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+      period: {from: 1800, to: 1950},
+    });
+    expect(result.outsidePeriod).toEqual({
+      before: 9100,
+      after: 3,
+      noStart: 2480,
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.before).toEqual({
+      filter: {range: {'facets.yearCreatedStart': {lt: 1800}}},
+    });
+    expect(body.aggs.after).toEqual({
+      filter: {range: {'facets.yearCreatedStart': {gt: 1950}}},
+    });
+    expect(body.aggs.noStart).toEqual({
+      missing: {field: 'facets.yearCreatedStart'},
+    });
+  });
+
+  it('counts nothing outside without a period', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {decades: {buckets: []}, centuries: {buckets: []}},
+      })
+    );
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+    });
+    expect(result.outsidePeriod).toEqual({before: 0, after: 0, noStart: 0});
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.before).toBeUndefined();
+  });
 });

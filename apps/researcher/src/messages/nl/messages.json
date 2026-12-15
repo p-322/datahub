@@ -861,8 +861,8 @@
     "pause": "Pauzeren",
     "period": "Periode",
     "world": "Wereld",
-    "onMap": "Op de kaart: {count, number} objecten",
-    "inPeriod": "<b>{inPeriod, number}</b> van de {total, number} objecten uit je zoekopdracht vallen in {period}.",
+    "onMap": "Op de kaart in {period}: {count, number} objecten",
+    "inPeriod": "<b>{inPeriod, number}</b> van de {total, number} objecten uit je zoekopdracht beginnen in {period}.",
     "notOnMap": "{count, plural, one {# object heeft} other {# objecten hebben}} geen plaats van vervaardiging en {count, plural, one {staat} other {staan}} niet op de kaart.",
     "nothingToPlace": "Geen van de {total, number} objecten uit je zoekopdracht heeft een plaats van vervaardiging, dus er is niets om op de kaart te zetten.",
     "place": "{name}: {count, number} objecten",
@@ -875,6 +875,10 @@
     "perDecade": "per decennium",
     "perYear": "per jaar",
     "elsewhere": "{count, plural, one {# object is} other {# objecten zijn}} ook buiten {place} gemaakt. Die plaatsen staan niet op de kaart.",
-    "perMillennium": "per millennium"
+    "perMillennium": "per millennium",
+    "offTimeline": "{count, plural, one {# object uit je zoekopdracht staat} other {# objecten uit je zoekopdracht staan}} niet op de tijdlijn: {reasons}.",
+    "begunEarlier": "{count, number} eerder begonnen",
+    "begunLater": "{count, number} later begonnen",
+    "noStartYear": "{count, number} zonder beginjaar"
   }
 }

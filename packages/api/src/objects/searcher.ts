@@ -624,6 +624,7 @@ export class HeritageObjectSearcher {
       level: string | null;
       outside?: string[];
       years?: {from: number; to: number};
+      period?: {from: number; to: number};
     }
   ): Promise<{
     millennia: OverviewStep[];
@@ -631,8 +632,9 @@ export class HeritageObjectSearcher {
     centuries: OverviewStep[];
     years: OverviewStep[];
     elsewhere: number;
+    outsidePeriod: {before: number; after: number; noStart: number};
   }> {
-    const {level, outside, years, ...rest} = options;
+    const {level, outside, years, period, ...rest} = options;
     const opts = searchOptionsSchema.parse(rest);
     const {query} = this.buildRequest(opts);
     const per = (interval: number) => ({
@@ -677,6 +679,9 @@ export class HeritageObjectSearcher {
           millennia: buckets.optional(),
           years: z.object({y: buckets}).optional(),
           elsewhere: z.object({doc_count: z.number()}).optional(),
+          before: z.object({doc_count: z.number()}).optional(),
+          after: z.object({doc_count: z.number()}).optional(),
+          noStart: z.object({doc_count: z.number()}).optional(),
         }),
       })
       .parse(
@@ -702,6 +707,23 @@ export class HeritageObjectSearcher {
                     aggs: {y: per(1)},
                   },
                 }),
+            // The search's objects off the slider's period (owner,
+            // 2026-12-15): begun before or after it, or with no start year.
+            ...(period === undefined
+              ? {}
+              : {
+                  before: {
+                    filter: {
+                      range: {[yearCreatedStartField]: {lt: period.from}},
+                    },
+                  },
+                  after: {
+                    filter: {
+                      range: {[yearCreatedStartField]: {gt: period.to}},
+                    },
+                  },
+                  noStart: {missing: {field: yearCreatedStartField}},
+                }),
             ...(outside && outside.length > 0
               ? {elsewhere: {filter: {terms: {[locationField]: outside}}}}
               : {}),
@@ -726,6 +748,11 @@ export class HeritageObjectSearcher {
         : [],
       years: raw.aggregations.years ? toSteps(raw.aggregations.years.y) : [],
       elsewhere: raw.aggregations.elsewhere?.doc_count ?? 0,
+      outsidePeriod: {
+        before: raw.aggregations.before?.doc_count ?? 0,
+        after: raw.aggregations.after?.doc_count ?? 0,
+        noStart: raw.aggregations.noStart?.doc_count ?? 0,
+      },
     };
   }
 

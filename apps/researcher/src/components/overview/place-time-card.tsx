@@ -42,6 +42,9 @@ export interface PlaceTimeData {
   centuries: StepBucket[];
   years?: StepBucket[];
   millennia?: StepBucket[];
+  // The search's objects whose start year is off the period, or missing:
+  // in the search, not on the timeline (owner, 2026-12-15).
+  outsidePeriod?: {before: number; after: number; noStart: number};
   period: {from: number; to: number};
   parts: Part[];
 }
@@ -220,6 +223,11 @@ export function PlaceTimeCard({
   };
   const onMap = places.reduce((sum, p) => sum + p.count, 0);
   const inPeriod = steps.reduce((sum, s) => sum + s.count, 0);
+  const offTimeline = data.outsidePeriod
+    ? data.outsidePeriod.before +
+      data.outsidePeriod.after +
+      data.outsidePeriod.noStart
+    : 0;
   const current = steps[index];
   const stepLabel = current
     ? mode === 'step'
@@ -531,7 +539,7 @@ export function PlaceTimeCard({
           ))}
         </span>
         <span className="ml-auto text-xs text-neutral-600">
-          {t('onMap', {count: onMap})}
+          {t('onMap', {count: onMap, period: stepLabel})}
         </span>
       </div>
 
@@ -544,6 +552,23 @@ export function PlaceTimeCard({
             b: chunks => <b className="font-semibold">{chunks}</b>,
           })}
         </p>
+        {offTimeline > 0 && (
+          <p className="text-neutral-600">
+            {t('offTimeline', {
+              count: offTimeline,
+              reasons: [
+                ['begunEarlier', data.outsidePeriod!.before],
+                ['begunLater', data.outsidePeriod!.after],
+                ['noStartYear', data.outsidePeriod!.noStart],
+              ]
+                .filter(([, n]) => (n as number) > 0)
+                .map(([key, n]) =>
+                  t(key as 'begunEarlier', {count: n as number})
+                )
+                .join(', '),
+            })}
+          </p>
+        )}
         {data.places.length > 0 && (
           <p className="text-neutral-600">
             {t('notOnMap', {count: data.notOnMap})}

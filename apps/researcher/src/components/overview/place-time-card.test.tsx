@@ -165,7 +165,7 @@ describe('the card at its first step', () => {
       screen.getByText(
         (_, el) =>
           el?.textContent ===
-          '80 of the 1,200 objects in your search fall in 1850–1889.'
+          '80 of the 1,200 objects in your search begin in 1850–1889.'
       )
     ).toBeTruthy();
     expect(
@@ -173,7 +173,10 @@ describe('the card at its first step', () => {
         '200 objects have no place of creation and are not on the map.'
       )
     ).toBeTruthy();
-    expect(screen.getByText('On the map: 10 objects')).toBeTruthy();
+    // The map's count names its step (owner, 2026-12-15).
+    expect(
+      screen.getByText('On the map in 1850–1859: 10 objects')
+    ).toBeTruthy();
   });
 
   // The chosen place is the floor (owner, 2026-12-14).
@@ -189,6 +192,24 @@ describe('the card at its first step', () => {
   it('says nothing of elsewhere when nothing was', () => {
     show({data: {...data, elsewhere: {count: 0, name: 'Indonesia'}}});
     expect(screen.queryByText(/also made outside/)).toBeNull();
+  });
+
+  // Objects whose dating starts outside the period, or has no start
+  // year, are in the search but not on the timeline (owner, 2026-12-15).
+  it('says how many objects are not on the timeline, and why', () => {
+    show({
+      data: {...data, outsidePeriod: {before: 9100, after: 0, noStart: 2480}},
+    });
+    expect(
+      screen.getByText(
+        '11,580 objects in your search are not on the timeline: 9,100 begun earlier, 2,480 without a start year.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('says nothing of the timeline when every object is on it', () => {
+    show({data: {...data, outsidePeriod: {before: 0, after: 0, noStart: 0}}});
+    expect(screen.queryByText(/not on the timeline/)).toBeNull();
   });
 
   it("lists every museum of the period, largest first, with this step's count", () => {
