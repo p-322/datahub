@@ -197,7 +197,7 @@ export function PlaceTimeCard({
   }));
 
   // The bars over the slider: each step's objects per year, the busiest step
-  // 40 px high; the current one at least 4 px (canvas screens 15 and 16).
+  // 40 px high, on a square-root scale (canvas screens 15 and 16).
   const perYear = steps.map(s => s.count / (s.to - s.from + 1));
   const barMax = Math.max(1e-9, ...perYear);
   const barState = (i: number) =>
@@ -216,7 +216,7 @@ export function PlaceTimeCard({
     // Fading without transparency, which turns the green grey over white.
     'trail-1': 'bg-accent-500',
     'trail-2': 'bg-accent-400',
-    ahead: 'bg-accent-200',
+    ahead: 'bg-accent-300',
   };
   const onMap = places.reduce((sum, p) => sum + p.count, 0);
   const inPeriod = steps.reduce((sum, s) => sum + s.count, 0);
@@ -379,10 +379,12 @@ export function PlaceTimeCard({
           <div className="relative mx-[9px] h-10" aria-hidden="true">
             {steps.map((step, i) => {
               const state = barState(i);
-              const height =
-                (40 * perYear[i]) / barMax < 4 && state === 'current'
-                  ? 4
-                  : Math.round(((40 * perYear[i]) / barMax) * 10) / 10;
+              // Square-root heights, as the circles' areas: a few spikes
+              // no longer flatten the rest (owner, 2026-12-14). A step with
+              // objects at least 2 px, the current one at least 4.
+              const scaled = 40 * Math.sqrt(perYear[i] / barMax);
+              const floor = state === 'current' ? 4 : perYear[i] > 0 ? 2 : 0;
+              const height = Math.max(floor, Math.round(scaled * 10) / 10);
               const slot = track.slots[i];
               return (
                 <span

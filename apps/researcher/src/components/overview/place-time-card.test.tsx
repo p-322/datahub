@@ -364,13 +364,35 @@ describe('the bars over the slider', () => {
   const bars = () => screen.getAllByTestId('step-bar');
   const px = (el: HTMLElement) => parseFloat(el.style.height);
 
-  it('has one bar per step, as high as its objects per year', () => {
+  // Heights on a square-root scale, as the circles' areas (owner,
+  // 2026-12-14: linear heights left all but a few spikes unreadable).
+  it('has one bar per step, its height the square root of its objects per year', () => {
     show();
     expect(bars()).toHaveLength(4);
     // 10, 25, 0 and 45 objects a decade: 1, 2.5, 0 and 4.5 a year.
-    expect(px(bars()[0])).toBeCloseTo(8.9, 1);
-    expect(px(bars()[1])).toBeCloseTo(22.2, 1);
+    expect(px(bars()[0])).toBeCloseTo(40 * Math.sqrt(1 / 4.5), 1);
+    expect(px(bars()[1])).toBeCloseTo(40 * Math.sqrt(2.5 / 4.5), 1);
+    expect(px(bars()[2])).toBe(0);
     expect(px(bars()[3])).toBeCloseTo(40, 1);
+  });
+
+  it('keeps a step with objects at least 2 px high', async () => {
+    show({
+      data: {
+        ...data,
+        decades: [
+          step(1850, 1, 0, [['Wereldmuseum', 1]]),
+          step(1860, 5000, 0, [['Wereldmuseum', 5000]]),
+        ],
+      },
+    });
+    await act(async () => {
+      fireEvent.keyDown(slider(), {key: 'ArrowRight'});
+    });
+    // One object against 5,000 in the next decade: 0.57 px on the scale.
+    expect(px(bars()[0])).toBe(2);
+    expect(px(bars()[1])).toBeCloseTo(40, 1);
+    expect(px(bars()[2])).toBe(0);
   });
 
   it('marks the current bar, and with the toggle the bars before it', async () => {
@@ -408,7 +430,7 @@ describe('the bars over the slider', () => {
   it('draws the bars and the museum bars in the green', () => {
     show();
     expect(bars()[0].getAttribute('class')).toContain('accent-700');
-    expect(bars()[1].getAttribute('class')).toContain('accent-200');
+    expect(bars()[1].getAttribute('class')).toContain('accent-300');
     const museumBar = museumRow('Wereldmuseum').querySelector(
       '[data-testid="museum-bar"]'
     )!;
