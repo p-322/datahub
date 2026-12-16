@@ -15,6 +15,15 @@ import messages from '@/messages/en/messages.json';
 import {HistoryPage} from './history-page';
 import {encodeRouteSegment} from '@/lib/clerk-route-segment-transformer';
 
+// The back link reads this tab's trail and uses the router (canvas board
+// 23). The global jest, hoisted above the imports.
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({back: () => {}}),
+  usePathname: () => '/en/history',
+  useSearchParams: () => new URLSearchParams(''),
+  useParams: () => ({}),
+}));
+
 // Request 14 (spec of 2026-12-16; canvas screens 18 and 19): the page of
 // the objects visited, kept in this browser. Off by default; a list like the
 // browser's own history, grouped by day, today open and earlier days closed.

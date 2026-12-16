@@ -4,12 +4,23 @@
 import {act, cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {NextIntlClientProvider} from 'next-intl';
 import messages from '@/messages/en/messages.json';
+
+// The back link reads this tab's trail (canvas board 23).
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({back: jest.fn()}),
+  usePathname: () => '/en/communities/rotterdam/7',
+  useSearchParams: () => new URLSearchParams(''),
+  useParams: () => ({}),
+}));
+
+// eslint-disable-next-line import/first
 import {ListHeader} from './list-header';
 
 // The bar at the top of a list's page (spec of 2026-12-16; canvas board 20,
 // with the owner's changes): one bar with back, the list's name and "List of
 // <community>", the edit button only where the user may edit; under it the
-// description's first line, with "Read more" to fold the rest open.
+// description's first line, with "Read more" to fold the rest open. Back is
+// the one back link (canvas board 23).
 
 afterEach(cleanup);
 
@@ -30,8 +41,9 @@ function show(props: Partial<Parameters<typeof ListHeader>[0]> = {}) {
 }
 
 describe("a list's header", () => {
-  it('names the list as the page heading, with its community', () => {
+  it('names the list as the page heading, with its community', async () => {
     show();
+    await act(async () => {});
 
     expect(
       screen.getByRole('heading', {level: 1, name: 'Textiel uit Suriname'})
@@ -40,9 +52,11 @@ describe("a list's header", () => {
     expect(
       screen.getByRole('link', {name: 'Rotterdam'}).getAttribute('href')
     ).toBe('/communities/rotterdam');
-    expect(screen.getByRole('link', {name: /Back/}).getAttribute('href')).toBe(
-      '/communities/rotterdam'
-    );
+    // Opened with nothing before it in this tab: back to its community
+    // (canvas board 23, B).
+    expect(
+      screen.getByRole('link', {name: 'Back to Rotterdam'}).getAttribute('href')
+    ).toBe('/communities/rotterdam');
   });
 
   it('shows the edit button only when given one', () => {

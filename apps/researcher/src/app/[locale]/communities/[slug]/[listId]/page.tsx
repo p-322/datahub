@@ -1,3 +1,4 @@
+import {RecordPage} from '@/components/back/record-page';
 import {getTranslations} from 'next-intl/server';
 import {objectList as objectListDb} from '@p-322/database';
 import ErrorMessage from '@/components/error-message';
@@ -60,6 +61,7 @@ export default async function Page({params, searchParams = {}}: Props) {
 
   return (
     <div className="grow flex flex-col">
+      <RecordPage kind="list" name={objectList.name} />
       <div className="bg-accent-100 w-full">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-10 py-4 flex flex-col gap-3">
           <Notifications />

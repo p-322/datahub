@@ -1,3 +1,4 @@
+import {RecordPage} from '@/components/back/record-page';
 import {getCommunities, getMyCommunities} from '@/lib/community/actions';
 import {SortBy} from '@/lib/community/definitions';
 import {getTranslations} from 'next-intl/server';
@@ -52,6 +53,7 @@ export default async function CommunitiesPage({searchParams = {}}: Props) {
 
   return (
     <>
+      <RecordPage kind="communities" />
       <ListStoreUpdater
         {...{
           totalCount: communities.length,

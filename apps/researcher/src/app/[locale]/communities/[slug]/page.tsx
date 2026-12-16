@@ -1,3 +1,4 @@
+import {RecordPage} from '@/components/back/record-page';
 import {ChevronLeftIcon, PencilSquareIcon} from '@heroicons/react/24/solid';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -93,6 +94,7 @@ export default async function CommunityPage({params}: Props) {
 
   return (
     <>
+      <RecordPage kind="community" name={community.name} />
       <div className="bg-accent-300 text-ink-800 relative">
         <div className="w-full px-4 sm:px-10 max-w-[1800px] mx-auto pt-10 flex justify-between">
           <div>

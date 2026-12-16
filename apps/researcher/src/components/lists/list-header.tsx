@@ -7,7 +7,8 @@
 import {ReactNode, useState} from 'react';
 import {useTranslations} from 'next-intl';
 import Link from 'next/link';
-import {ChevronDownIcon, ChevronLeftIcon} from '@heroicons/react/20/solid';
+import {ChevronDownIcon} from '@heroicons/react/20/solid';
+import {BackLink} from '@/components/back/back-link';
 
 export function ListHeader({
   name,
@@ -22,18 +23,20 @@ export function ListHeader({
 }) {
   const t = useTranslations('ObjectList');
   const more = useTranslations('ReadMoreText');
+  const back = useTranslations('Back');
   const [open, setOpen] = useState(false);
   const communityHref = `/communities/${community.slug}`;
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link
-          href={communityHref}
+        {/* Back to the page you came from (canvas board 23). */}
+        <BackLink
+          fallback={{
+            href: communityHref,
+            label: back('community', {name: community.name}),
+          }}
           className="no-underline rounded-full px-3 py-1 text-xs bg-neutral-100 flex gap-1 items-center text-ink-800"
-        >
-          <ChevronLeftIcon className="w-4 h-4" aria-hidden="true" />
-          {t('back')}
-        </Link>
+        />
         <h1 className="text-xl md:text-2xl" tabIndex={0}>
           {name}
         </h1>

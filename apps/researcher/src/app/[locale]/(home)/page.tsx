@@ -1,3 +1,4 @@
+import {RecordPage} from '@/components/back/record-page';
 import {heroImage, PartnerStrip} from '@p-322/ui/branding';
 import CommunityCard from '../communities/community-card';
 import {getCommunities} from '@/lib/community/actions';
@@ -38,6 +39,7 @@ async function DatahubHome() {
 
   return (
     <main className="w-full flex flex-col grow text-ink-700">
+      <RecordPage kind="home" />
       {/* Hero: the customer's photograph under a dark shade, title centred. */}
       <div className="relative w-full min-h-[58vh] max-h-[42rem] flex items-center justify-center overflow-hidden bg-ink-800">
         {heroImage && (

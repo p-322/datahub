@@ -1,3 +1,4 @@
+import {RecordPage} from '@/components/back/record-page';
 import heritageObjects from '@/lib/heritage-objects-instance';
 import {getTranslations, getLocale} from 'next-intl/server';
 import HeritageObjectList from './heritage-object-list';
@@ -339,6 +340,9 @@ export default async function SearchResults({searchParams = {}, list}: Props) {
         </div>
       )}
 
+      {/* The search page in this tab's trail; a list's page records itself
+          (canvas board 23). */}
+      {!list && <RecordPage kind="search" />}
       {searchResult && (
         <>
           <ListStoreUpdater

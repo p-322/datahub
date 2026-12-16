@@ -1,8 +1,8 @@
 import {getTranslations, getLocale} from 'next-intl/server';
 import heritageObjects from '@/lib/heritage-objects-instance';
 import Gallery from './gallery';
-import ToFilteredListButton from '@/components/to-filtered-list-button';
-import {ChevronLeftIcon} from '@heroicons/react/24/solid';
+import {RecordPage} from '@/components/back/record-page';
+import {BackLink} from '@/components/back/back-link';
 import {ObjectIcon} from '@/components/icons';
 import {Metadata} from './metadata';
 import {decodeRouteSegment} from '@/lib/clerk-route-segment-transformer';
@@ -35,6 +35,7 @@ export default async function Details({params}: Props) {
   const locale = (await getLocale()) as LocaleEnum;
   const object = await heritageObjects.getById({id, locale});
   const t = await getTranslations('ObjectDetails');
+  const tBack = await getTranslations('Back');
   const {formatTimeSpan} = await getDateFormatter();
 
   if (!object) {
@@ -68,13 +69,15 @@ export default async function Details({params}: Props) {
         <div className="bg-ink-800 text-white w-full">
           <div className="px-4 sm:px-10 flex gap-2 flex-row sm:justify-between max-w-[1800px] mx-auto pt-10">
             <div>
-              <ToFilteredListButton
-                baseUrl="/objects"
+              {/* Back to the page you came from (canvas board 23). */}
+              <RecordPage kind="object" name={object.name ?? object.id} />
+              <BackLink
+                fallback={{
+                  href: `/${locale}/objects`,
+                  label: tBack('toSearch'),
+                }}
                 className="no-underline rounded-full px-2 py-1 sm:px-4 sm:py-2 text-xs md:text-sm bg-accent-100 text-ink-800 flex gap-1 items-center"
-              >
-                <ChevronLeftIcon className="w-4 h-4 fill-ink-800" />
-                {t('backButton')}
-              </ToFilteredListButton>
+              />
             </div>
             <div className="sm:flex justify-end gap-4 hidden">
               <ObjectListsMenu objectId={id} />

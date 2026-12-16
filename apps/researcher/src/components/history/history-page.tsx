@@ -4,6 +4,7 @@
 // 2026-12-16; canvas screens 18 and 19): kept in this browser only, off
 // until the user switches it on. A list like the browser's own history,
 // grouped by the day of the last visit: today open, earlier days closed.
+import {BackLink} from '@/components/back/back-link';
 import {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {useFormatter, useLocale, useTranslations} from 'next-intl';
 import {ChevronDownIcon, ChevronRightIcon} from '@heroicons/react/24/solid';
@@ -37,6 +38,7 @@ export function HistoryPage({
   now?: Date;
 }) {
   const t = useTranslations('History');
+  const tBack = useTranslations('Back');
   const tc = useTranslations('HeritageObjectCard');
   const format = useFormatter();
   const locale = useLocale();
@@ -72,28 +74,12 @@ export function HistoryPage({
 
   if (history === undefined) return null;
 
+  // Back to the page you came from (canvas board 23).
   const back = (
-    <a
-      href={`/${locale}/objects`}
-      onClick={e => {
-        // Back to the very search, when the page was opened from it.
-        try {
-          const from = new URL(document.referrer);
-          if (
-            from.origin === window.location.origin &&
-            from.pathname.startsWith(`/${locale}/objects`)
-          ) {
-            e.preventDefault();
-            window.history.back();
-          }
-        } catch {
-          // No referrer: follow the link
-        }
-      }}
-      className="text-sm font-medium"
-    >
-      ← {t('back')}
-    </a>
+    <BackLink
+      fallback={{href: `/${locale}/objects`, label: tBack('toSearch')}}
+      className="inline-flex items-center gap-1 text-sm font-medium"
+    />
   );
 
   if (history === null) {
