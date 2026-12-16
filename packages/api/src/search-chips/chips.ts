@@ -473,7 +473,8 @@ const year = '(-?\\d{1,4})';
 function readDate(
   text: string
 ): {from?: number; to?: number; around?: string} | undefined {
-  let m = new RegExp(`^${year}\\.\\.${year}$`).exec(text);
+  // Three dots is two typed with one too many (owner, 2026-12-16).
+  let m = new RegExp(`^${year}\\.{2,3}${year}$`).exec(text);
   if (m) return {from: Number(m[1]), to: Number(m[2])};
   m = new RegExp(`^${year}/${year}$`).exec(text);
   if (m) return {from: Number(m[1]), to: Number(m[2])};
@@ -515,6 +516,19 @@ function looksLikeNumber(text: string): boolean {
   return /\d/.test(text) && /[A-Za-z0-9][-/][A-Za-z0-9]/.test(text);
 }
 
+// A range of inventory numbers: one run of two dots with a number on both
+// sides. Three dots is a range typed with one dot too many (owner,
+// 2026-12-16); four or more, or a side without a number ("TM-..."), is text.
+function inventoryRange(text: string): {from: string; to: string} | undefined {
+  const runs = [...text.matchAll(/\.{2,}/g)];
+  if (runs.length !== 1) return undefined;
+  const [run] = runs;
+  if (run[0].length > 3) return undefined;
+  const from = text.slice(0, run.index);
+  const to = text.slice(run.index! + run[0].length);
+  return /\d/.test(from) && /\d/.test(to) ? {from, to} : undefined;
+}
+
 async function toChip(
   {leaf, join}: Placed,
   findTerms: FindTerms
@@ -548,10 +562,8 @@ async function toChip(
       ...base,
     };
   }
-  const range = /^(.+)\.\.(.+)$/.exec(leaf.raw);
-  if (range) {
-    return {kind: 'inventoryRange', from: range[1], to: range[2], ...base};
-  }
+  const range = inventoryRange(leaf.raw);
+  if (range) return {kind: 'inventoryRange', ...range, ...base};
   if (looksLikeNumber(leaf.raw)) {
     return {kind: 'text', text: `"${leaf.raw}"`, ...base};
   }

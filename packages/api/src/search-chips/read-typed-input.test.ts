@@ -254,6 +254,59 @@ describe('ranges and dates', () => {
     });
   });
 
+  // The "TM-..." fault (datahub-TODO, request 3): two dots made a range even
+  // with no number on one side, and that range found nothing. A range needs a
+  // number on both sides; anything else is text. Three dots between two
+  // numbers is a range typed with one dot too many (owner, 2026-12-16): the
+  // chip holds the range. Four dots or more is text.
+  it.each([
+    'TM-...',
+    'TM-...5',
+    'abc..def',
+    'TM-1..TM',
+    'TM..TM-5',
+    'TM-1....TM-5',
+  ])('%s is text, not a range', async typed => {
+    const result = await read(typed);
+    expect(result).toEqual({
+      chips: [expect.objectContaining({kind: 'text'})],
+    });
+  });
+
+  it('three dots between two numbers is the range with two', async () => {
+    expect(await read('TM-1...TM-5')).toEqual({
+      chips: [
+        {
+          kind: 'inventoryRange',
+          from: 'TM-1',
+          to: 'TM-5',
+          join: 'and',
+          negated: false,
+        },
+      ],
+    });
+  });
+
+  it('three dots between two years is the date range', async () => {
+    expect(await read('1850...1900')).toEqual({
+      chips: [expect.objectContaining({kind: 'date', from: 1850, to: 1900})],
+    });
+  });
+
+  it('a range of numbers with the same prefix stays a range', async () => {
+    expect(await read('TM-0-1..TM-0-10')).toEqual({
+      chips: [
+        {
+          kind: 'inventoryRange',
+          from: 'TM-0-1',
+          to: 'TM-0-10',
+          join: 'and',
+          negated: false,
+        },
+      ],
+    });
+  });
+
   // The defaults are today's search: overlap counts, open and uncertain
   // datings count.
   it.each([
