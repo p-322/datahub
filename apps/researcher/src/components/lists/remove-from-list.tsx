@@ -1,17 +1,21 @@
 'use client';
 
 // "Remove from list" in the bar of a list's page (spec of 2026-12-16; canvas
-// board 21), where the search page has "Add to list": the objects of the
-// search, or every object with no search, after one question with the count
-// on the button too. No limit. Only for members: the page leaves it out for
-// anyone else. Then a notification, and the page reads the list again.
-import {useEffect, useId, useRef, useState} from 'react';
+// boards 21 and 22), where the search page has "Add to list". Two choices
+// (owner, 2026-12-16): the search's objects, or with no search every object
+// of the list, after one question with the count on the button too, no
+// limit; or selecting objects to remove (the selection bar takes over). Only
+// for members: the page leaves it out for anyone else.
+import {useEffect, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
 import {useRouter} from 'next/navigation';
+import {ChevronDownIcon} from '@heroicons/react/20/solid';
 import {useNotifications} from '@p-322/ui';
 import {removeSearchFromList} from '@/lib/lists/actions';
+import {useListSelection} from '@/lib/lists/selection-store';
 import {toolbarButtonClass} from '@/components/results/toolbar-classes';
 import {RemoveIcon} from './remove-icon';
+import {Question} from './selection-bar';
 
 export function RemoveFromList({
   objectListId,
@@ -25,16 +29,30 @@ export function RemoveFromList({
   // What the search on the page finds, and what the list holds.
   total: number;
   listTotal: number;
-  // The search, as in the page's address.
+  // The search, as in the page's address, without the page.
   query: string;
 }) {
   const t = useTranslations('ObjectList');
   const locale = useLocale();
   const router = useRouter();
   const {addNotification} = useNotifications();
+  const startSelecting = useListSelection(s => s.start);
+  const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const here = useRef<HTMLDivElement>(null);
   const all = !new URLSearchParams(query).get('q');
+
+  // The menu closes on a click outside it and on Escape, as the bar's
+  // other menus.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!here.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
 
   async function remove() {
     setBusy(true);
@@ -60,18 +78,69 @@ export function RemoveFromList({
     }
   }
 
+  const item =
+    'flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left text-sm text-ink-800 hover:bg-neutral-100 focus:bg-neutral-100 focus:outline-none';
+
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      ref={here}
+      onKeyDown={e => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+    >
       <button
         type="button"
         className={toolbarButtonClass}
         disabled={total === 0 || busy}
-        aria-expanded={asking}
-        onClick={() => setAsking(!asking)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          setAsking(false);
+          setOpen(!open);
+        }}
       >
         <RemoveIcon />
         {t('removeFromList')}
+        <ChevronDownIcon className="w-4 h-4" aria-hidden="true" />
       </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-11 z-30 flex w-80 flex-col rounded-lg border border-neutral-300 bg-white p-1.5 shadow-md"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              setAsking(true);
+            }}
+          >
+            <span className="font-semibold">
+              {t('removeButton', {count: total})}
+            </span>
+            <span className="text-xs text-neutral-600">
+              {t('removeSearchHint')}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              startSelecting(objectListId, query);
+            }}
+          >
+            <span className="font-semibold">{t('selectToRemove')}</span>
+            <span className="text-xs text-neutral-600">
+              {t('selectToRemoveHint')}
+            </span>
+          </button>
+        </div>
+      )}
       {asking && (
         <Question
           title={
@@ -93,65 +162,6 @@ export function RemoveFromList({
           onCancel={() => setAsking(false)}
         />
       )}
-    </div>
-  );
-}
-
-function Question({
-  title,
-  text,
-  action,
-  cancel,
-  busy,
-  onAction,
-  onCancel,
-}: {
-  title: string;
-  text: string;
-  action: string;
-  cancel: string;
-  busy: boolean;
-  onAction: () => void;
-  onCancel: () => void;
-}) {
-  const titleId = useId();
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus(), []);
-  return (
-    <div
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={titleId}
-      onKeyDown={e => {
-        if (e.key === 'Escape') onCancel();
-      }}
-      className="absolute right-0 top-11 z-30 flex w-96 max-w-[90vw] flex-col gap-3 rounded-lg border border-neutral-300 bg-white p-4 shadow-md"
-    >
-      <h2
-        id={titleId}
-        className="text-base font-semibold normal-case tracking-normal text-ink-800"
-      >
-        {title}
-      </h2>
-      <p className="text-sm">{text}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          ref={first}
-          type="button"
-          disabled={busy}
-          onClick={onAction}
-          className="h-9 rounded-md bg-red-700 px-3 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50"
-        >
-          {action}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-9 px-2 text-sm font-medium text-ink-700 underline"
-        >
-          {cancel}
-        </button>
-      </div>
     </div>
   );
 }

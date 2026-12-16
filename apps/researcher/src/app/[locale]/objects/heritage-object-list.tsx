@@ -8,13 +8,13 @@ import {useTranslations} from 'next-intl';
 import type {HeritageObjectSearchResult} from '@p-322/api';
 import {useListStore} from '@p-322/list-store';
 import {ProtectList} from '@/lib/lists/protect-list';
-import {RemoveObjectButton} from '@/components/lists/remove-object-button';
+import {SelectObjectBox} from '@/components/lists/select-object-box';
 
 interface Props {
   heritageObjects: HeritageObjectSearchResult['heritageObjects'];
   totalCount: HeritageObjectSearchResult['totalCount'];
-  // On a list's page: an x on each object for the community's members, to
-  // remove it from the list (spec of 2026-12-16).
+  // On a list's page: a box on each object while a member selects objects
+  // to remove from the list (spec of 2026-12-16; canvas board 22).
   removable?: {objectListId: number; communityId: string};
 }
 
@@ -29,8 +29,7 @@ function Remove({
 }) {
   return (
     <ProtectList communityId={removable.communityId} right="remove">
-      <RemoveObjectButton
-        objectListId={removable.objectListId}
+      <SelectObjectBox
         objectIri={heritageObject.id}
         name={
           heritageObject.name ??
@@ -69,7 +68,7 @@ export default function HeritageObjectList({
                 listSettingsLoaded={isInitialized}
               />
               {removable && (
-                <div className="absolute top-2 right-2 z-10">
+                <div className="absolute top-2 left-2 z-10">
                   <Remove
                     removable={removable}
                     heritageObject={heritageObject}
@@ -93,7 +92,7 @@ export default function HeritageObjectList({
                   listSettingsLoaded={isInitialized}
                 />
                 {removable && (
-                  <div className="absolute top-2 right-2 z-10">
+                  <div className="absolute top-2 left-2 z-10">
                     <Remove
                       removable={removable}
                       heritageObject={heritageObject}

@@ -3,7 +3,7 @@ import type {Chip} from '@p-322/api/src/search-chips/chips';
 
 // Removing from a list on its own page (a list as a sub-collection, spec of
 // 2026-12-16): the objects of the search on the page, every object when there
-// is no search, or one object by the x on its tile. No limit; any member, as
+// is no search, or the objects selected (canvas board 22). No limit; any member, as
 // removing one object (owner, 2026-12-14). The rest as the other actions: Every action reads who is signed in from
 // Clerk and their membership from Clerk; nothing about the user, the
 // community or the objects of a search is taken from the browser. The
@@ -58,7 +58,7 @@ jest.mock('next/cache', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import {removeSearchFromList, removeIriFromList} from './actions';
+import {removeSearchFromList, removeIrisFromList} from './actions';
 
 const community = {id: 'org_1', slug: 'rotterdam', name: 'Rotterdam'};
 const other = {id: 'org_2', slug: 'leiden', name: 'Leiden'};
@@ -161,25 +161,26 @@ describe('removing the search from a list', () => {
   });
 });
 
-describe('removing one object from a list by the x on its tile', () => {
-  it('removes that object from that list, for a member', async () => {
+describe('removing the selection from a list (canvas board 22)', () => {
+  it('removes exactly the selected objects from that list, for a member', async () => {
     signedIn('user_1');
-    mockDb.deleteObjectsByIri.mockResolvedValue(1);
+    mockDb.deleteObjectsByIri.mockResolvedValue(2);
 
     expect(
-      await removeIriFromList({objectListId: 7, objectIri: iri(3)})
-    ).toEqual({ok: true});
+      await removeIrisFromList({objectListId: 7, objectIris: [iri(3), iri(5)]})
+    ).toEqual({ok: true, removed: 2});
     expect(mockDb.deleteObjectsByIri).toHaveBeenCalledWith({
       objectListId: 7,
-      objectIris: [iri(3)],
+      objectIris: [iri(3), iri(5)],
     });
+    expect(mockRevalidate).toHaveBeenCalled();
   });
 
   it('refuses someone outside the community', async () => {
     signedIn('user_1', [{organization: other, permissions: []}]);
 
     expect(
-      await removeIriFromList({objectListId: 7, objectIri: iri(3)})
+      await removeIrisFromList({objectListId: 7, objectIris: [iri(3)]})
     ).toEqual({ok: false, reason: 'notAllowed'});
     expect(mockDb.deleteObjectsByIri).not.toHaveBeenCalled();
   });

@@ -308,17 +308,21 @@ export async function removeSearchFromList({
   return {ok: true, removed};
 }
 
-// The x on a tile of the list's page: one object, by its IRI. Any member.
-export async function removeIriFromList({
+// The selection on a list's page (spec of 2026-12-16; canvas board 22): the
+// objects by their IRIs. Any member.
+export async function removeIrisFromList({
   objectListId,
-  objectIri,
+  objectIris,
 }: {
   objectListId: number;
-  objectIri: string;
-}): Promise<{ok: true} | Refusal> {
+  objectIris: string[];
+}): Promise<{ok: true; removed: number} | Refusal> {
   const allowed = await withList(objectListId, 'remove');
   if ('reason' in allowed) return allowed;
-  await objectList.deleteObjectsByIri({objectListId, objectIris: [objectIri]});
+  const removed = await objectList.deleteObjectsByIri({
+    objectListId,
+    objectIris,
+  });
   revalidateLists(allowed.membership);
-  return {ok: true};
+  return {ok: true, removed};
 }

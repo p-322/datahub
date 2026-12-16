@@ -51,6 +51,7 @@ import {DownloadMenu} from '@/components/search/download-menu';
 import {AddToListMenu} from '@/components/search/add-to-list-menu';
 import {HistoryLink} from '@/components/history/history-link';
 import {RemoveFromList} from '@/components/lists/remove-from-list';
+import {SelectionBar} from '@/components/lists/selection-bar';
 import {ProtectList} from '@/lib/lists/protect-list';
 import {settings} from '@p-322/content';
 import {ChipFacet, chipFacets} from '@p-322/api';
@@ -479,6 +480,22 @@ export default async function SearchResults({searchParams = {}, list}: Props) {
               />
             </div>
             <Notifications prefixFilters={['addToList', 'removeFromList']} />
+            {list && (
+              // While a member selects objects to remove (canvas board 22).
+              // Straight under the results' column, so it sticks to the top
+              // of the screen while scrolling.
+              <ProtectList communityId={list.community.id} right="remove">
+                <SelectionBar
+                  objectListId={list.id}
+                  listName={list.name}
+                  query={downloadQuery(searchParams)}
+                  pageObjects={searchResult.heritageObjects.map(o => ({
+                    iri: o.id,
+                    name: o.name ?? o.nameFallback ?? o.identifier ?? o.id,
+                  }))}
+                />
+              </ProtectList>
+            )}
             <HeritageObjectList
               heritageObjects={searchResult.heritageObjects}
               totalCount={searchResult.totalCount}
