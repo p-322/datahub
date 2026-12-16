@@ -346,7 +346,7 @@ describe('the steps of a search at one level', () => {
   });
   // Objects of the search outside the slider's period (owner, 2026-12-15):
   // begun before it, begun after it, or with no start year at all.
-  it('counts the objects whose start year is not in the period', async () => {
+  it('counts the objects whose year is not in the period', async () => {
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       reply({
         hits: {total: {value: 0}, hits: []},
@@ -355,7 +355,7 @@ describe('the steps of a search at one level', () => {
           centuries: {buckets: []},
           before: {doc_count: 9100},
           after: {doc_count: 3},
-          noStart: {doc_count: 2480},
+          noYear: {doc_count: 2480},
         },
       })
     );
@@ -368,17 +368,47 @@ describe('the steps of a search at one level', () => {
     expect(result.outsidePeriod).toEqual({
       before: 9100,
       after: 3,
-      noStart: 2480,
+      noYear: 2480,
     });
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    // An object counts by its start year, or by its end year when it has
+    // no start year (owner, 2026-12-16).
+    const endOnly = {
+      bool: {
+        filter: [{exists: {field: 'facets.yearCreatedEnd'}}],
+        must_not: [{exists: {field: 'facets.yearCreatedStart'}}],
+      },
+    };
     expect(body.aggs.before).toEqual({
-      filter: {range: {'facets.yearCreatedStart': {lt: 1800}}},
+      filter: {
+        bool: {
+          should: [
+            {range: {'facets.yearCreatedStart': {lt: 1800}}},
+            {
+              bool: {
+                filter: [
+                  endOnly,
+                  {range: {'facets.yearCreatedEnd': {lt: 1800}}},
+                ],
+              },
+            },
+          ],
+          minimum_should_match: 1,
+        },
+      },
     });
-    expect(body.aggs.after).toEqual({
-      filter: {range: {'facets.yearCreatedStart': {gt: 1950}}},
+    expect(body.aggs.noYear).toEqual({
+      filter: {
+        bool: {
+          must_not: [
+            {exists: {field: 'facets.yearCreatedStart'}},
+            {exists: {field: 'facets.yearCreatedEnd'}},
+          ],
+        },
+      },
     });
-    expect(body.aggs.noStart).toEqual({
-      missing: {field: 'facets.yearCreatedStart'},
+    expect(body.aggs.after.filter.bool.should[0]).toEqual({
+      range: {'facets.yearCreatedStart': {gt: 1950}},
     });
   });
 
@@ -394,8 +424,84 @@ describe('the steps of a search at one level', () => {
       chips,
       level: null,
     });
-    expect(result.outsidePeriod).toEqual({before: 0, after: 0, noStart: 0});
+    expect(result.outsidePeriod).toEqual({before: 0, after: 0, noYear: 0});
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.aggs.before).toBeUndefined();
+  });
+
+  // Objects with only an end year count at their end year (owner,
+  // 2026-12-16): each histogram has a twin by end year over just those
+  // objects, merged into the steps.
+  it('counts objects with only an end year at their end year', async () => {
+    const step = (key: number, n: number) => ({
+      key,
+      doc_count: n,
+      places: {buckets: [{key: 'Asia', doc_count: n}]},
+      museums: {buckets: [{key: 'Wereldmuseum', doc_count: n}]},
+    });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          decades: {buckets: [step(1880, 10)]},
+          centuries: {buckets: []},
+          decadesByEnd: {h: {buckets: [step(1880, 5), step(1910, 2)]}},
+          centuriesByEnd: {h: {buckets: []}},
+          years: {y: {buckets: [step(1900, 1)]}},
+          yearsByEnd: {h: {buckets: [step(1900, 4)]}},
+        },
+      })
+    );
+    const result = await searcher().overviewSteps({
+      locale: 'nl',
+      chips,
+      level: null,
+      years: {from: 1900, to: 1909},
+    });
+    expect(result.decades).toEqual([
+      {
+        year: 1880,
+        count: 15,
+        places: [{path: 'Asia', count: 15}],
+        museums: [{name: 'Wereldmuseum', count: 15}],
+      },
+      {
+        year: 1910,
+        count: 2,
+        places: [{path: 'Asia', count: 2}],
+        museums: [{name: 'Wereldmuseum', count: 2}],
+      },
+    ]);
+    expect(result.years[0]).toMatchObject({year: 1900, count: 5});
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.decadesByEnd.aggs.h.histogram.field).toBe(
+      'facets.yearCreatedEnd'
+    );
+    expect(body.aggs.decadesByEnd.aggs.h.aggs.places.terms.include).toBe(
+      '[^|]+'
+    );
+    expect(body.aggs.yearsByEnd.filter.bool.filter[1]).toEqual({
+      range: {'facets.yearCreatedEnd': {gte: 1900, lte: 1909}},
+    });
+  });
+
+  it('counts objects with only an end year in the plain decades too', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 10}, hits: []},
+        aggregations: {
+          paths: {buckets: []},
+          located: {doc_count: 0},
+          decades: {buckets: [{key: 1880, doc_count: 3}]},
+          decadesByEnd: {h: {buckets: [{key: 1880, doc_count: 4}]}},
+        },
+      })
+    );
+    const result = await searcher().overviewPlaces({locale: 'nl', chips});
+    expect(result.decades).toEqual([{year: 1880, count: 7}]);
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect(body.aggs.decadesByEnd.aggs.h.histogram.field).toBe(
+      'facets.yearCreatedEnd'
+    );
   });
 });

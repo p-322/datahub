@@ -198,17 +198,17 @@ describe('the card at its first step', () => {
   // year, are in the search but not on the timeline (owner, 2026-12-15).
   it('says how many objects are not on the timeline, and why', () => {
     show({
-      data: {...data, outsidePeriod: {before: 9100, after: 0, noStart: 2480}},
+      data: {...data, outsidePeriod: {before: 9100, after: 0, noYear: 2480}},
     });
     expect(
       screen.getByText(
-        '11,580 objects in your search are not on the timeline: 9,100 begun earlier, 2,480 without a start year.'
+        '11,580 objects in your search are not on the timeline: 9,100 begun earlier, 2,480 without a dating.'
       )
     ).toBeTruthy();
   });
 
   it('says nothing of the timeline when every object is on it', () => {
-    show({data: {...data, outsidePeriod: {before: 0, after: 0, noStart: 0}}});
+    show({data: {...data, outsidePeriod: {before: 0, after: 0, noYear: 0}}});
     expect(screen.queryByText(/not on the timeline/)).toBeNull();
   });
 

@@ -42,9 +42,10 @@ export interface PlaceTimeData {
   centuries: StepBucket[];
   years?: StepBucket[];
   millennia?: StepBucket[];
-  // The search's objects whose start year is off the period, or missing:
-  // in the search, not on the timeline (owner, 2026-12-15).
-  outsidePeriod?: {before: number; after: number; noStart: number};
+  // The search's objects whose year (start, or else end: owner,
+  // 2026-12-16) is off the period, or who have none: in the search, not on
+  // the timeline (owner, 2026-12-15).
+  outsidePeriod?: {before: number; after: number; noYear: number};
   period: {from: number; to: number};
   parts: Part[];
 }
@@ -230,7 +231,7 @@ export function PlaceTimeCard({
   const offTimeline = data.outsidePeriod
     ? data.outsidePeriod.before +
       data.outsidePeriod.after +
-      data.outsidePeriod.noStart
+      data.outsidePeriod.noYear
     : 0;
   const current = steps[index];
   const stepLabel = current
@@ -587,7 +588,7 @@ export function PlaceTimeCard({
               reasons: [
                 ['begunEarlier', data.outsidePeriod!.before],
                 ['begunLater', data.outsidePeriod!.after],
-                ['noStartYear', data.outsidePeriod!.noStart],
+                ['noYear', data.outsidePeriod!.noYear],
               ]
                 .filter(([, n]) => (n as number) > 0)
                 .map(([key, n]) =>

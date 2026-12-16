@@ -879,6 +879,6 @@
     "offTimeline": "{count, plural, one {# object uit je zoekopdracht staat} other {# objecten uit je zoekopdracht staan}} niet op de tijdlijn: {reasons}.",
     "begunEarlier": "{count, number} eerder begonnen",
     "begunLater": "{count, number} later begonnen",
-    "noStartYear": "{count, number} zonder beginjaar"
+    "noYear": "{count, number} zonder datering"
   }
 }

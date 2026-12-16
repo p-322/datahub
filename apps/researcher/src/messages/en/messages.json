@@ -879,6 +879,6 @@
     "offTimeline": "{count, plural, one {# object in your search is} other {# objects in your search are}} not on the timeline: {reasons}.",
     "begunEarlier": "{count, number} begun earlier",
     "begunLater": "{count, number} begun later",
-    "noStartYear": "{count, number} without a start year"
+    "noYear": "{count, number} without a dating"
   }
 }

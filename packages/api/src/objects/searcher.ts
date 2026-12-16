@@ -76,6 +76,7 @@ export function childrenPattern(level: string | null): string {
 const dateCreatedField = 'facets.dateCreated';
 // Kept for sorting: a range field cannot be sorted on.
 const yearCreatedStartField = 'facets.yearCreatedStart';
+const yearCreatedEndField = 'facets.yearCreatedEnd';
 
 // Facet menus render every bucket and the UI searches within them, so a
 // truncated list does not degrade — it makes a term unreachable, and the
@@ -157,17 +158,81 @@ const exportHitsSchema = z.object({
 });
 
 // Each object counts once, in the decade and century of its start year
-// (decided by the owner on 2026-12-12). The fair count, spread over each
-// dating's span, waits for the pipelines ("Dating weights per object").
+// (decided by the owner on 2026-12-12), or of its end year when it has no
+// start year (owner, 2026-12-16): each histogram by start year has a twin
+// by end year over just those objects, named <name>ByEnd, added to it. The
+// fair count, spread over each dating's span, waits for the pipelines
+// ("Dating weights per object").
 const datingHistogram = (interval: number) => ({
   histogram: {field: yearCreatedStartField, interval, min_doc_count: 1},
+});
+
+export const endOnlyFilter = {
+  bool: {
+    filter: [{exists: {field: yearCreatedEndField}}],
+    must_not: [{exists: {field: yearCreatedStartField}}],
+  },
+};
+
+const byEndYear = (interval: number, aggs?: object) => ({
+  filter: endOnlyFilter,
+  aggs: {
+    h: {
+      histogram: {field: yearCreatedEndField, interval, min_doc_count: 1},
+      ...(aggs ? {aggs} : {}),
+    },
+  },
+});
+
+// The objects whose year (the start year, or else the end year) is before
+// ('lt') or after ('gt') a year.
+const yearOutside = (op: 'lt' | 'gt', year: number) => ({
+  bool: {
+    should: [
+      {range: {[yearCreatedStartField]: {[op]: year}}},
+      {
+        bool: {
+          filter: [
+            endOnlyFilter,
+            {range: {[yearCreatedEndField]: {[op]: year}}},
+          ],
+        },
+      },
+    ],
+    minimum_should_match: 1,
+  },
 });
 
 const datingAggregations = {
   decades: datingHistogram(10),
   centuries: datingHistogram(100),
+  decadesByEnd: byEndYear(10),
+  centuriesByEnd: byEndYear(100),
   undated: {filter: {bool: {must_not: [{exists: {field: dateCreatedField}}]}}},
 };
+
+// Counts by start year plus the twin's counts by end year.
+const byEndSchema = z
+  .object({
+    h: z.object({
+      buckets: z.array(z.object({key: z.number(), doc_count: z.number()})),
+    }),
+  })
+  .optional();
+
+function addYearBuckets(
+  start: {key: number; doc_count: number}[],
+  end: {key: number; doc_count: number}[] = []
+) {
+  const sums = new Map<number, number>();
+  for (const b of [...start, ...end]) {
+    const year = Math.round(b.key);
+    sums.set(year, (sums.get(year) ?? 0) + b.doc_count);
+  }
+  return [...sums.entries()]
+    .map(([key, doc_count]) => ({key, doc_count}))
+    .sort((a, b) => a.key - b.key);
+}
 
 const yearBucketsSchema = z.object({
   buckets: z.array(z.object({key: z.number(), doc_count: z.number()})),
@@ -182,6 +247,8 @@ const datingResponseSchema = z.object({
   inSearch: z.object({
     decades: yearBucketsSchema,
     centuries: yearBucketsSchema,
+    decadesByEnd: byEndSchema,
+    centuriesByEnd: byEndSchema,
     undated: z.object({doc_count: z.number()}),
   }),
 });
@@ -366,8 +433,18 @@ export class HeritageObjectSearcher {
       ...(aggregations.dating
         ? {
             dating: {
-              decades: toYearCounts(aggregations.dating.inSearch.decades),
-              centuries: toYearCounts(aggregations.dating.inSearch.centuries),
+              decades: toYearCounts({
+                buckets: addYearBuckets(
+                  aggregations.dating.inSearch.decades.buckets,
+                  aggregations.dating.inSearch.decadesByEnd?.h.buckets
+                ),
+              }),
+              centuries: toYearCounts({
+                buckets: addYearBuckets(
+                  aggregations.dating.inSearch.centuries.buckets,
+                  aggregations.dating.inSearch.centuriesByEnd?.h.buckets
+                ),
+              }),
               undated: aggregations.dating.inSearch.undated.doc_count,
             },
           }
@@ -578,6 +655,7 @@ export class HeritageObjectSearcher {
               ),
             })
             .optional(),
+          decadesByEnd: byEndSchema,
         }),
       })
       .parse(
@@ -597,6 +675,7 @@ export class HeritageObjectSearcher {
                 min_doc_count: 1,
               },
             },
+            decadesByEnd: byEndYear(10),
           },
         })
       );
@@ -607,10 +686,10 @@ export class HeritageObjectSearcher {
         path: b.key,
         count: b.doc_count,
       })),
-      decades: (raw.aggregations.decades?.buckets ?? []).map(b => ({
-        year: Math.round(b.key),
-        count: b.doc_count,
-      })),
+      decades: addYearBuckets(
+        raw.aggregations.decades?.buckets ?? [],
+        raw.aggregations.decadesByEnd?.h.buckets
+      ).map(b => ({year: b.key, count: b.doc_count})),
     };
   }
 
@@ -632,25 +711,26 @@ export class HeritageObjectSearcher {
     centuries: OverviewStep[];
     years: OverviewStep[];
     elsewhere: number;
-    outsidePeriod: {before: number; after: number; noStart: number};
+    outsidePeriod: {before: number; after: number; noYear: number};
   }> {
     const {level, outside, years, period, ...rest} = options;
     const opts = searchOptionsSchema.parse(rest);
     const {query} = this.buildRequest(opts);
-    const per = (interval: number) => ({
-      histogram: {field: yearCreatedStartField, interval, min_doc_count: 1},
-      aggs: {
-        places: {
-          terms: {
-            field: this.facetField('locations', opts.locale),
-            include: childrenPattern(level),
-            size: 1000,
-          },
-        },
-        museums: {
-          terms: {field: this.facetField('publishers', opts.locale), size: 200},
+    const stepAggs = {
+      places: {
+        terms: {
+          field: this.facetField('locations', opts.locale),
+          include: childrenPattern(level),
+          size: 1000,
         },
       },
+      museums: {
+        terms: {field: this.facetField('publishers', opts.locale), size: 200},
+      },
+    };
+    const per = (interval: number) => ({
+      histogram: {field: yearCreatedStartField, interval, min_doc_count: 1},
+      aggs: stepAggs,
     });
     const buckets = z.object({
       buckets: z.array(
@@ -678,10 +758,14 @@ export class HeritageObjectSearcher {
           centuries: buckets,
           millennia: buckets.optional(),
           years: z.object({y: buckets}).optional(),
+          decadesByEnd: z.object({h: buckets}).optional(),
+          centuriesByEnd: z.object({h: buckets}).optional(),
+          millenniaByEnd: z.object({h: buckets}).optional(),
+          yearsByEnd: z.object({h: buckets}).optional(),
           elsewhere: z.object({doc_count: z.number()}).optional(),
           before: z.object({doc_count: z.number()}).optional(),
           after: z.object({doc_count: z.number()}).optional(),
-          noStart: z.object({doc_count: z.number()}).optional(),
+          noYear: z.object({doc_count: z.number()}).optional(),
         }),
       })
       .parse(
@@ -692,6 +776,11 @@ export class HeritageObjectSearcher {
             decades: per(10),
             centuries: per(100),
             millennia: per(1000),
+            // Objects with only an end year, at their end year (owner,
+            // 2026-12-16).
+            decadesByEnd: byEndYear(10, stepAggs),
+            centuriesByEnd: byEndYear(100, stepAggs),
+            millenniaByEnd: byEndYear(1000, stepAggs),
             ...(years === undefined
               ? {}
               : {
@@ -706,23 +795,52 @@ export class HeritageObjectSearcher {
                     },
                     aggs: {y: per(1)},
                   },
+                  yearsByEnd: {
+                    filter: {
+                      bool: {
+                        filter: [
+                          endOnlyFilter,
+                          {
+                            range: {
+                              [yearCreatedEndField]: {
+                                gte: years.from,
+                                lte: years.to,
+                              },
+                            },
+                          },
+                        ],
+                      },
+                    },
+                    aggs: {
+                      h: {
+                        histogram: {
+                          field: yearCreatedEndField,
+                          interval: 1,
+                          min_doc_count: 1,
+                        },
+                        aggs: stepAggs,
+                      },
+                    },
+                  },
                 }),
             // The search's objects off the slider's period (owner,
-            // 2026-12-15): begun before or after it, or with no start year.
+            // 2026-12-15): their year, the start year or else the end year
+            // (2026-12-16), before or after it; or no year at all.
             ...(period === undefined
               ? {}
               : {
-                  before: {
+                  before: {filter: yearOutside('lt', period.from)},
+                  after: {filter: yearOutside('gt', period.to)},
+                  noYear: {
                     filter: {
-                      range: {[yearCreatedStartField]: {lt: period.from}},
+                      bool: {
+                        must_not: [
+                          {exists: {field: yearCreatedStartField}},
+                          {exists: {field: yearCreatedEndField}},
+                        ],
+                      },
                     },
                   },
-                  after: {
-                    filter: {
-                      range: {[yearCreatedStartField]: {gt: period.to}},
-                    },
-                  },
-                  noStart: {missing: {field: yearCreatedStartField}},
                 }),
             ...(outside && outside.length > 0
               ? {elsewhere: {filter: {terms: {[locationField]: outside}}}}
@@ -730,6 +848,35 @@ export class HeritageObjectSearcher {
           },
         })
       );
+    // A step's counts by start year plus those by end year.
+    const merged = (
+      start: z.infer<typeof buckets> | undefined,
+      end: z.infer<typeof buckets> | undefined
+    ): OverviewStep[] => {
+      const byYear = new Map<number, OverviewStep>();
+      for (const step of [
+        ...(start ? toSteps(start) : []),
+        ...(end ? toSteps(end) : []),
+      ]) {
+        const into = byYear.get(step.year);
+        if (!into) {
+          byYear.set(step.year, step);
+          continue;
+        }
+        into.count += step.count;
+        for (const p of step.places) {
+          const q = into.places.find(x => x.path === p.path);
+          if (q) q.count += p.count;
+          else into.places.push(p);
+        }
+        for (const m of step.museums) {
+          const q = into.museums.find(x => x.name === m.name);
+          if (q) q.count += m.count;
+          else into.museums.push(m);
+        }
+      }
+      return [...byYear.values()].sort((a, b) => a.year - b.year);
+    };
     const toSteps = (b: z.infer<typeof buckets>): OverviewStep[] =>
       b.buckets.map(x => ({
         year: Math.round(x.key),
@@ -741,17 +888,24 @@ export class HeritageObjectSearcher {
         })),
       }));
     return {
-      decades: toSteps(raw.aggregations.decades),
-      centuries: toSteps(raw.aggregations.centuries),
-      millennia: raw.aggregations.millennia
-        ? toSteps(raw.aggregations.millennia)
-        : [],
-      years: raw.aggregations.years ? toSteps(raw.aggregations.years.y) : [],
+      decades: merged(
+        raw.aggregations.decades,
+        raw.aggregations.decadesByEnd?.h
+      ),
+      centuries: merged(
+        raw.aggregations.centuries,
+        raw.aggregations.centuriesByEnd?.h
+      ),
+      millennia: merged(
+        raw.aggregations.millennia,
+        raw.aggregations.millenniaByEnd?.h
+      ),
+      years: merged(raw.aggregations.years?.y, raw.aggregations.yearsByEnd?.h),
       elsewhere: raw.aggregations.elsewhere?.doc_count ?? 0,
       outsidePeriod: {
         before: raw.aggregations.before?.doc_count ?? 0,
         after: raw.aggregations.after?.doc_count ?? 0,
-        noStart: raw.aggregations.noStart?.doc_count ?? 0,
+        noYear: raw.aggregations.noYear?.doc_count ?? 0,
       },
     };
   }
@@ -767,6 +921,8 @@ export class HeritageObjectSearcher {
         aggregations: z.object({
           decades: yearBucketsSchema,
           centuries: yearBucketsSchema,
+          decadesByEnd: byEndSchema,
+          centuriesByEnd: byEndSchema,
         }),
       })
       .parse(
@@ -776,12 +932,22 @@ export class HeritageObjectSearcher {
           aggs: {
             decades: datingHistogram(10),
             centuries: datingHistogram(100),
+            decadesByEnd: byEndYear(10),
+            centuriesByEnd: byEndYear(100),
           },
         })
       );
+    const a = raw.aggregations;
     return {
-      decades: toYearCounts(raw.aggregations.decades),
-      centuries: toYearCounts(raw.aggregations.centuries),
+      decades: toYearCounts({
+        buckets: addYearBuckets(a.decades.buckets, a.decadesByEnd?.h.buckets),
+      }),
+      centuries: toYearCounts({
+        buckets: addYearBuckets(
+          a.centuries.buckets,
+          a.centuriesByEnd?.h.buckets
+        ),
+      }),
     };
   }
 

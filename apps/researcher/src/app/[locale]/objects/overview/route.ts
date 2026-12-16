@@ -121,7 +121,7 @@ export async function GET(
       centuries: steps.centuries,
       years: steps.years ?? [],
       millennia: steps.millennia ?? [],
-      outsidePeriod: steps.outsidePeriod ?? {before: 0, after: 0, noStart: 0},
+      outsidePeriod: steps.outsidePeriod ?? {before: 0, after: 0, noYear: 0},
       period,
       parts,
       elsewhere:

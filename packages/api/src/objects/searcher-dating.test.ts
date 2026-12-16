@@ -170,3 +170,94 @@ describe("the whole collection's counts, for the scale", () => {
     });
   });
 });
+
+// Objects with an end year but no start year count at their end year
+// (owner, 2026-12-16): a twin of each histogram, by end year, over just those
+// objects, added to the counts by start year.
+const endOnly = {
+  bool: {
+    filter: [{exists: {field: 'facets.yearCreatedEnd'}}],
+    must_not: [{exists: {field: 'facets.yearCreatedStart'}}],
+  },
+};
+
+describe('objects with only an end year', () => {
+  it('count in the histogram of a search at their end year', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 0}, hits: []},
+        aggregations: {
+          ...Object.fromEntries(facetNames.map(n => [n, {buckets: []}])),
+          dating: {
+            inSearch: {
+              decades: {buckets: [{key: 1900.0, doc_count: 485}]},
+              centuries: {buckets: [{key: 1800.0, doc_count: 1100}]},
+              decadesByEnd: {
+                h: {
+                  buckets: [
+                    {key: 1900.0, doc_count: 15},
+                    {key: 1910.0, doc_count: 7},
+                  ],
+                },
+              },
+              centuriesByEnd: {h: {buckets: [{key: 1900.0, doc_count: 22}]}},
+              undated: {doc_count: 12},
+            },
+          },
+        },
+      })
+    );
+    const result = await searcher().search({locale: 'en', chips: [hoed]});
+    expect(result.dating).toEqual({
+      decades: [
+        {year: 1900, count: 500},
+        {year: 1910, count: 7},
+      ],
+      centuries: [
+        {year: 1800, count: 1100},
+        {year: 1900, count: 22},
+      ],
+      undated: 12,
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    const counts = (body.aggregations ?? body.aggs).dating.aggs.inSearch.aggs;
+    expect(counts.decadesByEnd).toEqual({
+      filter: endOnly,
+      aggs: {
+        h: {
+          histogram: {
+            field: 'facets.yearCreatedEnd',
+            interval: 10,
+            min_doc_count: 1,
+          },
+        },
+      },
+    });
+  });
+
+  it("count in the whole collection's counts at their end year", async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      reply({
+        hits: {total: {value: 3}, hits: []},
+        aggregations: {
+          decades: {buckets: [{key: 1700.0, doc_count: 9}]},
+          centuries: {buckets: [{key: 1700.0, doc_count: 9}]},
+          decadesByEnd: {h: {buckets: [{key: 1700.0, doc_count: 1}]}},
+          centuriesByEnd: {h: {buckets: [{key: 1600.0, doc_count: 2}]}},
+        },
+      })
+    );
+    const counts = await searcher().collectionDating();
+    expect(counts).toEqual({
+      decades: [{year: 1700, count: 10}],
+      centuries: [
+        {year: 1600, count: 2},
+        {year: 1700, count: 9},
+      ],
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
+    expect((body.aggregations ?? body.aggs).centuriesByEnd.filter).toEqual(
+      endOnly
+    );
+  });
+});

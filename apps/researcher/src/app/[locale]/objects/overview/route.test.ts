@@ -336,7 +336,7 @@ describe('the overview request', () => {
     mockSteps.mockResolvedValue({
       decades: [],
       centuries: [],
-      outsidePeriod: {before: 50, after: 0, noStart: 10},
+      outsidePeriod: {before: 50, after: 0, noYear: 10},
     });
     const response = await GET(request(`q=${chipsToParam([hoed])}`), {
       params: {locale: 'nl'},
@@ -344,7 +344,7 @@ describe('the overview request', () => {
     expect((await response.json()).outsidePeriod).toEqual({
       before: 50,
       after: 0,
-      noStart: 10,
+      noYear: 10,
     });
   });
 
