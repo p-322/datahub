@@ -20,6 +20,9 @@ import {ReadMoreText} from '@/components/read-more-text';
 import Provenance from './(provenance)/overview';
 import LocalContextsNotices from './local-contexts-notices/overview';
 import {MetadataDisclaimer} from './metadata-disclaimer';
+import {settings} from '@p-322/content';
+import {historyKey} from '@/lib/history';
+import {RecordVisit} from '@/components/history/record-visit';
 
 export const dynamic = 'force-dynamic';
 
@@ -287,6 +290,23 @@ export default async function Details({params}: Props) {
             )}
           </aside>
         </div>
+        {/* Request 14: the visit, kept in the browser while history is on. */}
+        {settings.objectHistory && (
+          <RecordVisit
+            storageKey={historyKey(settings.siteUrl)}
+            object={{
+              id: object.id,
+              ...(object.name ? {name: object.name} : {}),
+              ...(object.nameFallback
+                ? {nameFallback: object.nameFallback}
+                : {}),
+              ...(object.isPartOf?.publisher?.name
+                ? {publisher: object.isPartOf.publisher.name}
+                : {}),
+              ...(object.identifier ? {identifier: object.identifier} : {}),
+            }}
+          />
+        )}
         <Provenance objectId={id} />
         {organization && (
           <div className="w-full">

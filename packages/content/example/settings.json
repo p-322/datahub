@@ -21,6 +21,7 @@
   ],
   "pages": ["about"],
   "completeTexts": false,
+  "objectHistory": false,
   "objectPage": {
     "defaultNotice": true
   },

@@ -71,6 +71,10 @@ export const settingsSchema = z.object({
   // Whether the customer means to word every interface text itself. If so,
   // `npm run content` names the texts it has not worded.
   completeTexts: z.boolean().default(false),
+  // A history of the objects a user visited, kept in the user's browser
+  // only (request 14, decided by the owner on 2026-12-16). Off unless a site
+  // turns it on; Colonial Collections does.
+  objectHistory: z.boolean().default(false),
   objectPage: z
     .object({
       // The "attribution incomplete" notice every object page ends its

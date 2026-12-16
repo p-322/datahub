@@ -49,6 +49,8 @@ import {chipsFromSearchParams, filtersFromChips} from '@/lib/search-chips';
 import {SearchHelp} from '@/components/search/search-help';
 import {DownloadMenu} from '@/components/search/download-menu';
 import {AddToListMenu} from '@/components/search/add-to-list-menu';
+import {HistoryLink} from '@/components/history/history-link';
+import {settings} from '@p-322/content';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
@@ -357,7 +359,8 @@ export default async function SearchResults({searchParams = {}}: Props) {
                     hasSearch={chips.length > 0}
                   />
                 </div>
-                {/* Four buttons: two by two on a phone, in a row above. */}
+                {/* The buttons: two by two on a phone, in a row above; History,
+                    where a site has it, last. */}
                 <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                   <ConnectedSortMenu />
                   <ConnectedViewMenu />
@@ -370,6 +373,8 @@ export default async function SearchResults({searchParams = {}}: Props) {
                     total={searchResult.totalCount}
                     query={downloadQuery(searchParams)}
                   />
+                  {/* Request 14 (decided by the owner on 2026-12-16). */}
+                  <HistoryLink enabled={settings.objectHistory} />
                 </div>
               </div>
               <ConnectedChipRow
