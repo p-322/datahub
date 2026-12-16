@@ -31,9 +31,13 @@ function storedOpen(): boolean {
 
 export function ResultsOverview({
   hasSearch,
+  inList = false,
   cards,
 }: {
   hasSearch: boolean;
+  // On a list's page, with no search: the list, not the whole collection
+  // (owner, 2026-12-16).
+  inList?: boolean;
   cards: OverviewCard[];
 }) {
   const t = useTranslations('Results.overview');
@@ -65,7 +69,7 @@ export function ResultsOverview({
           id={titleId}
           className="text-sm font-semibold normal-case tracking-normal text-ink-800"
         >
-          {hasSearch ? t('title') : t('whole')}
+          {hasSearch ? t('title') : inList ? t('list') : t('whole')}
         </h3>
         <button
           type="button"

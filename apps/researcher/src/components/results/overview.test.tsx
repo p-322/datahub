@@ -50,6 +50,19 @@ describe('the overview', () => {
     ).toBeTruthy();
   });
 
+  it("on a list's page with no search, describes the list (owner, 2026-12-16)", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <ResultsOverview hasSearch={false} inList cards={cards} />
+      </NextIntlClientProvider>
+    );
+    expect(
+      screen.getByRole('region', {
+        name: 'Overview of the objects in this list',
+      })
+    ).toBeTruthy();
+  });
+
   it('"Hide" folds it to one line, and the browser remembers', async () => {
     show();
     await act(async () => {

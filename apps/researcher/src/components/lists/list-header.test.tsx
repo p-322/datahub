@@ -71,6 +71,14 @@ describe("a list's header", () => {
     expect(text.textContent).toContain('Gathered for the exhibition of 2027.');
   });
 
+  it('gives the description the whole width of the header (owner, 2026-12-16)', () => {
+    show();
+    const text = screen.getByTestId('list-description');
+
+    expect(text.parentElement!.className).not.toMatch(/max-w-/);
+    expect(text.className).toMatch(/flex-1|grow/);
+  });
+
   it('has no description and no Read more when the list has none', () => {
     show({description: null});
 

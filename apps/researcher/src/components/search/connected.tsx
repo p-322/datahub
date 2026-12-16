@@ -255,5 +255,11 @@ export function ConnectedResultsOverview({
         },
       ]
     : [];
-  return <ResultsOverview hasSearch={hasSearch} cards={cards} />;
+  return (
+    <ResultsOverview
+      hasSearch={hasSearch}
+      inList={listId !== undefined}
+      cards={cards}
+    />
+  );
 }

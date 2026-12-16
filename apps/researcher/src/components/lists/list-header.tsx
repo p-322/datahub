@@ -43,10 +43,10 @@ export function ListHeader({
         {edit && <div className="sm:ml-auto">{edit}</div>}
       </div>
       {description && (
-        <div className="flex items-baseline gap-2 max-w-4xl">
+        <div className="flex items-baseline gap-2">
           <p
             data-testid="list-description"
-            className={`m-0 text-sm min-w-0 ${
+            className={`m-0 text-sm min-w-0 flex-1 ${
               open ? 'whitespace-pre-line' : 'truncate'
             }`}
           >

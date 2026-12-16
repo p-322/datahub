@@ -14,6 +14,7 @@ import {DeleteListButton} from './buttons';
 import {ProtectList} from '@/lib/lists/protect-list';
 import {ListHeader} from '@/components/lists/list-header';
 import SearchResults from '../../../objects/search-results';
+import {ListSearchProvider} from '@/components/lists/list-search-provider';
 
 interface Props {
   params: {
@@ -113,15 +114,20 @@ export default async function Page({params, searchParams = {}}: Props) {
 
       <div className="w-full px-4 sm:px-10 max-w-[1800px] mx-auto pt-6 grow">
         <div className="flex flex-col md:flex-row h-full items-stretch grow content-stretch self-stretch gap-4 md:gap-16 w-full">
-          <SearchResults
-            searchParams={searchParams}
-            list={{
-              id: objectList.id,
-              name: objectList.name,
-              community: {id: community.id, slug: community.slug},
-              objectIds,
-            }}
-          />
+          <ListSearchProvider
+            communitySlug={community.slug}
+            listId={objectList.id}
+          >
+            <SearchResults
+              searchParams={searchParams}
+              list={{
+                id: objectList.id,
+                name: objectList.name,
+                community: {id: community.id, slug: community.slug},
+                objectIds,
+              }}
+            />
+          </ListSearchProvider>
         </div>
       </div>
     </div>
