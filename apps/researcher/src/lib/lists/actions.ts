@@ -78,16 +78,20 @@ function revalidateLists(membership: Membership) {
 
 // The objects of the search in the address: the same chips as the results
 // page.
-async function idsOf(query: string, locale: string) {
+function chipsOf(query: string) {
   const searchParams: SearchParams = {};
   const params = new URLSearchParams(query);
   for (const key of new Set(params.keys())) {
     const values = params.getAll(key);
     searchParams[key] = values.length === 1 ? values[0] : values;
   }
+  return chipsFromSearchParams(searchParams);
+}
+
+async function idsOf(query: string, locale: string) {
   return heritageObjects.idsOfSearch({
     locale: locale === 'nl' ? 'nl' : 'en',
-    chips: chipsFromSearchParams(searchParams),
+    chips: chipsOf(query),
     max: addToListMax,
   });
 }
@@ -264,6 +268,57 @@ export async function deleteList({
   const allowed = await withList(id, 'delete');
   if ('reason' in allowed) return allowed;
   await objectList.deleteList(id);
+  revalidateLists(allowed.membership);
+  return {ok: true};
+}
+
+// A list as a sub-collection (spec of 2026-12-16).
+
+// "Remove from list": the objects of the search on the list's page, as in its
+// address; with no search, every object of the list, and the list stays. No
+// limit. Any member.
+export async function removeSearchFromList({
+  query,
+  objectListId,
+  locale,
+}: {
+  query: string;
+  objectListId: number;
+  locale: string;
+}): Promise<{ok: true; removed: number} | Refusal> {
+  const allowed = await withList(objectListId, 'remove');
+  if ('reason' in allowed) return allowed;
+  const chips = chipsOf(query);
+  let removed: number;
+  if (chips.length === 0) {
+    removed = await objectList.deleteAllObjects(objectListId);
+  } else {
+    const objectIds = await objectList.irisOfList(objectListId);
+    const found = await heritageObjects.allIdsOfSearch({
+      locale: locale === 'nl' ? 'nl' : 'en',
+      chips,
+      objectIds,
+    });
+    removed = await objectList.deleteObjectsByIri({
+      objectListId,
+      objectIris: found,
+    });
+  }
+  revalidateLists(allowed.membership);
+  return {ok: true, removed};
+}
+
+// The x on a tile of the list's page: one object, by its IRI. Any member.
+export async function removeIriFromList({
+  objectListId,
+  objectIri,
+}: {
+  objectListId: number;
+  objectIri: string;
+}): Promise<{ok: true} | Refusal> {
+  const allowed = await withList(objectListId, 'remove');
+  if ('reason' in allowed) return allowed;
+  await objectList.deleteObjectsByIri({objectListId, objectIris: [objectIri]});
   revalidateLists(allowed.membership);
   return {ok: true};
 }

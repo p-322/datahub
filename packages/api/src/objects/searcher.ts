@@ -103,12 +103,18 @@ const yearCreatedEndField = 'facets.yearCreatedEnd';
 // the cardinality of every facet field against this number on each load.
 const facetBucketSize = 20000;
 
+// One page of allIdsOfSearch: Elasticsearch's own window.
+const allIdsPage = 10000;
+
 const searchOptionsSchema = z.object({
   locale: localeSchema,
   query: z.string().optional().default('*'), // If no query provided, match all
   // The chips of the search field. When given, they are the whole search:
   // query and filters are not read.
   chips: z.array(z.custom<Chip>()).optional(),
+  // The objects of a list (a sub-collection; spec of 2026-12-16): the
+  // search keeps to these. An empty list finds nothing.
+  objectIds: z.array(z.string()).optional(),
   offset: z.number().int().nonnegative().optional().default(0),
   limit: z.number().int().positive().optional().default(10),
   sortBy: SortByEnum.optional().default(SortBy.DateCreated),
@@ -283,6 +289,20 @@ const rawSearchResponseSchema = z.object({
 
 type RawSearchResponse = z.infer<typeof rawSearchResponseSchema>;
 
+// The objects a search may find: heritage objects, and on a list's page only
+// the list's (a list as a sub-collection, spec of 2026-12-16). An empty list
+// finds nothing.
+function scope(objectIds?: string[]): Record<string, unknown>[] {
+  return [
+    {term: {kind: 'HeritageObject'}},
+    ...(objectIds ? [{ids: {values: objectIds}}] : []),
+  ];
+}
+
+function scoped(objectIds?: string[]): Record<string, unknown> {
+  return objectIds ? {bool: {filter: scope(objectIds)}} : scope()[0];
+}
+
 export class HeritageObjectSearcher {
   private readonly client: ElasticClient;
 
@@ -307,9 +327,7 @@ export class HeritageObjectSearcher {
   private buildRequest(options: z.output<typeof searchOptionsSchema>) {
     const {locale} = options;
 
-    const filter: Record<string, unknown>[] = [
-      {term: {kind: 'HeritageObject'}},
-    ];
+    const filter: Record<string, unknown>[] = scope(options.objectIds);
 
     for (const name of Object.keys(facetFields) as FacetName[]) {
       const values = options.filters?.[name] ?? [];
@@ -349,7 +367,7 @@ export class HeritageObjectSearcher {
       ? {
           bool: {
             must: [chipsToQuery(options.chips, locale)],
-            filter: [{term: {kind: 'HeritageObject'}}],
+            filter: scope(options.objectIds),
           },
         }
       : undefined;
@@ -370,7 +388,7 @@ export class HeritageObjectSearcher {
                     locale
                   ),
                 ],
-                filter: [{term: {kind: 'HeritageObject'}}],
+                filter: scope(options.objectIds),
               },
             },
             aggs: datingAggregations,
@@ -475,6 +493,7 @@ export class HeritageObjectSearcher {
     letters: string;
     locale: Locale;
     size?: number;
+    objectIds?: string[];
   }): Promise<Partial<Record<FacetName, {key: string; doc_count: number}[]>>> {
     const letters = options.letters.replace(/[^\p{L}\p{N} ]/gu, '');
     if (letters === '') return {};
@@ -490,7 +509,7 @@ export class HeritageObjectSearcher {
     const include = `(.*\\|)?${caseless}[^|]*`;
     const request = {
       size: 0,
-      query: {term: {kind: 'HeritageObject'}},
+      query: scoped(options.objectIds),
       aggregations: Object.fromEntries(
         options.facets.map(name => [
           name,
@@ -524,6 +543,7 @@ export class HeritageObjectSearcher {
     facet: FacetName;
     chain: string;
     locale: Locale;
+    objectIds?: string[];
   }): Promise<{key: string; doc_count: number}[]> {
     const escaped = options.chain.replace(
       /[.?+*|{}[\]()"\\#@&<>~]/g,
@@ -531,7 +551,7 @@ export class HeritageObjectSearcher {
     );
     const raw = (await this.client.search<unknown>({
       size: 0,
-      query: {term: {kind: 'HeritageObject'}},
+      query: scoped(options.objectIds),
       aggregations: {
         under: {
           terms: {
@@ -626,6 +646,40 @@ export class HeritageObjectSearcher {
         })
       );
     return {total, ids: fetched.hits.hits.map(hit => hit._source.id)};
+  }
+
+  // Every id of a search, in pages of 10,000 in id order (a list's "remove
+  // from list", spec of 2026-12-16): no limit, unlike idsOfSearch, which
+  // takes one request and so stops at Elasticsearch's window.
+  async allIdsOfSearch(options: SearchOptions): Promise<string[]> {
+    const opts = searchOptionsSchema.parse(options);
+    const {query} = this.buildRequest(opts);
+    const pageSchema = z.object({
+      hits: z.object({
+        hits: z.array(
+          z.object({
+            _source: z.object({id: z.string()}),
+            sort: z.array(z.string()),
+          })
+        ),
+      }),
+    });
+    const ids: string[] = [];
+    let after: string[] | undefined;
+    for (;;) {
+      const page = pageSchema.parse(
+        await this.client.search<unknown>({
+          size: allIdsPage,
+          _source: ['id'],
+          sort: [{id: 'asc'}],
+          query,
+          ...(after ? {search_after: after} : {}),
+        })
+      ).hits.hits;
+      ids.push(...page.map(hit => hit._source.id));
+      if (page.length < allIdsPage) return ids;
+      after = page[page.length - 1].sort;
+    }
   }
 
   // The time-and-place card (spec of 2026-12-14). Not built yet.
@@ -912,7 +966,9 @@ export class HeritageObjectSearcher {
 
   // The whole collection's counts by decade and century, for the scale of
   // the date slider (spec of 2026-12-12).
-  async collectionDating(): Promise<{
+  // The scale of the date facet: the whole collection, or on a list's page
+  // the list (spec of 2026-12-16).
+  async collectionDating(options?: {objectIds?: string[]}): Promise<{
     decades: {year: number; count: number}[];
     centuries: {year: number; count: number}[];
   }> {
@@ -928,7 +984,7 @@ export class HeritageObjectSearcher {
       .parse(
         await this.client.search<unknown>({
           size: 0,
-          query: {term: {kind: 'HeritageObject'}},
+          query: scoped(options?.objectIds),
           aggs: {
             decades: datingHistogram(10),
             centuries: datingHistogram(100),

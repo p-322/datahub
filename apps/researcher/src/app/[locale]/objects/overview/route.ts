@@ -1,5 +1,7 @@
 // What the time-and-place card asks the server (spec of 2026-12-14):
-// /<locale>/objects/overview?<the search>. The level comes from the search's
+// /<locale>/objects/overview?<the search>[&list=<id>]. On a list's page the
+// list's objects are read here and every count keeps to them (spec of
+// 2026-12-16). The level comes from the search's
 // place counts; then that level's steps. Answers with the places and their
 // weighted points, the breadcrumb, the totals and the steps. No places file,
 // no card. The browser keeps the answer for a minute. A chosen place is the
@@ -19,6 +21,14 @@ import {
 import {weightedPoint} from '@/lib/overview/centre';
 import {divisions} from '@/lib/overview/divisions';
 import {periodOf} from '@/lib/overview/steps';
+import {listIdOf} from '@/lib/lists/list-scope';
+
+// The database only where a list is asked for: the search page itself needs
+// none.
+async function irisOfList(listId: number) {
+  const {objectList} = await import('@p-322/database');
+  return objectList.irisOfList(listId);
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -35,12 +45,21 @@ export async function GET(
   const url = new URL(request.url);
   const searchParams: SearchParams = {};
   for (const key of new Set(url.searchParams.keys())) {
+    if (key === 'list') continue;
     const values = url.searchParams.getAll(key);
     searchParams[key] = values.length === 1 ? values[0] : values;
   }
   const chips = chipsFromSearchParams(searchParams);
+  // On a list's page, every count keeps to the list (spec of 2026-12-16).
+  const listId = listIdOf(url.searchParams);
+  const inList =
+    listId !== undefined ? {objectIds: await irisOfList(listId)} : {};
 
-  const places0 = await heritageObjects.overviewPlaces({locale, chips});
+  const places0 = await heritageObjects.overviewPlaces({
+    locale,
+    chips,
+    ...inList,
+  });
   const {total, located, paths} = places0;
   const decades = places0.decades ?? [];
   const floor = placeFloor(chips);
@@ -74,6 +93,7 @@ export async function GET(
     locale,
     chips,
     level: stepsLevel,
+    ...inList,
     ...(outside.length > 0 ? {outside} : {}),
     ...(yearPart ? {years: {from: yearPart.from, to: yearPart.to}} : {}),
     ...(dated.length > 0 ? {period} : {}),

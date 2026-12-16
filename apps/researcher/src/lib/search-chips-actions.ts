@@ -12,6 +12,16 @@ import {
 
 type Locale = 'en' | 'nl';
 
+// On a list's page the suggestions count the list's objects (spec of
+// 2026-12-16). The database only then: the search page needs none.
+async function inList(listId?: number) {
+  if (listId === undefined || !Number.isInteger(listId) || listId < 1) {
+    return {};
+  }
+  const {objectList} = await import('@p-322/database');
+  return {objectIds: await objectList.irisOfList(listId)};
+}
+
 // The facets whose terms are suggested while typing: every facet named by a
 // word. The date facets hold codes and numbers, and are left out.
 const suggestedFacets: ChipFacet[] = [
@@ -27,16 +37,19 @@ const suggestedFacets: ChipFacet[] = [
 
 export async function suggest(
   typed: string,
-  locale: Locale
+  locale: Locale,
+  listId?: number
 ): Promise<Suggestion[]> {
   const named = /^([A-Za-z]+):(.*)$/.exec(typed);
   const onlyFacet = named ? typedFacetNames[named[1]] : undefined;
   const letters = onlyFacet ? named![2] : typed;
   if (letters.trim() === '') return [];
+  const scope = await inList(listId);
   const buckets = await heritageObjects.facetValuesStartingWith({
     facets: onlyFacet ? [onlyFacet] : suggestedFacets,
     letters,
     locale,
+    ...scope,
   });
   if (onlyFacet) {
     // The terms inside a match are listed under it: fetch them for the
@@ -50,6 +63,7 @@ export async function suggest(
           facet: onlyFacet,
           chain: m.key,
           locale,
+          ...scope,
         })
       )
     );
@@ -65,13 +79,15 @@ export async function suggest(
 export async function findTerms(
   facet: ChipFacet,
   text: string,
-  locale: Locale
+  locale: Locale,
+  listId?: number
 ): Promise<ChipTerm[]> {
   const buckets = await heritageObjects.facetValuesStartingWith({
     facets: [facet],
     letters: text,
     locale,
     size: 50,
+    ...(await inList(listId)),
   });
   return (buckets[facet] ?? []).map(b => ({
     id: b.key,

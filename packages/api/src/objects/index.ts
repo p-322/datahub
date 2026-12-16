@@ -78,8 +78,16 @@ export class HeritageObjects {
     return this.heritageObjectSearcher.idsOfSearch(options);
   }
 
-  async collectionDating() {
-    return this.heritageObjectSearcher.collectionDating();
+  async allIdsOfSearch(
+    options: Parameters<HeritageObjectSearcher['allIdsOfSearch']>[0]
+  ) {
+    return this.heritageObjectSearcher.allIdsOfSearch(options);
+  }
+
+  async collectionDating(
+    options?: Parameters<HeritageObjectSearcher['collectionDating']>[0]
+  ) {
+    return this.heritageObjectSearcher.collectionDating(options);
   }
 
   async search(options?: SearchOptions) {

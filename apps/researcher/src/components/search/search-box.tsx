@@ -31,6 +31,9 @@ export interface SearchBoxProps {
   findTerms: FindTerms;
   // The search help, opened by a link beside the title. Without it, no link.
   help?: ReactNode;
+  // The title over the field, where it is not the search page's ("Search in
+  // this list" on a list's page, spec of 2026-12-16).
+  label?: string;
 }
 
 const pauseBeforeSuggesting = 300;
@@ -63,6 +66,7 @@ export function SearchBox({
   suggest,
   findTerms,
   help,
+  label,
 }: SearchBoxProps) {
   const t = useTranslations('SearchChips');
   const format = useFormatter();
@@ -145,7 +149,7 @@ export function SearchBox({
     <div className="w-full max-w-[450px] relative">
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <label htmlFor={id} className="font-semibold">
-          {t('search')}
+          {label ?? t('search')}
         </label>
         {help && (
           <ModalButton

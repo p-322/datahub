@@ -16,6 +16,7 @@ import {useLocale, useTranslations} from 'next-intl';
 import {ReactNode, useCallback, useEffect, useMemo, useState} from 'react';
 import {chipsFilterTransform, facetTickState} from '@/lib/search-chips';
 import {findTerms, suggest} from '@/lib/search-chips-actions';
+import {overviewUrl} from '@/lib/lists/list-scope';
 import {SearchBox} from './search-box';
 import {ChipRow} from './chip-row';
 import {DateBlock, DateHistogram} from './date-block';
@@ -47,16 +48,26 @@ function useChips(): [Chip[], (chips: Chip[]) => void] {
   return [chips, change];
 }
 
-export function ConnectedSearchBox({help}: {help?: ReactNode}) {
+// On a list's page (spec of 2026-12-16) the suggestions count the list, and
+// the field has the list's title.
+export function ConnectedSearchBox({
+  help,
+  listId,
+  label,
+}: {
+  help?: ReactNode;
+  listId?: number;
+  label?: string;
+}) {
   const [chips, onChipsChange] = useChips();
   const locale = useLocale() as 'en' | 'nl';
   const suggestHere = useCallback(
-    (typed: string) => suggest(typed, locale),
-    [locale]
+    (typed: string) => suggest(typed, locale, listId),
+    [locale, listId]
   );
   const findHere = useCallback(
-    (facet: ChipFacet, text: string) => findTerms(facet, text, locale),
-    [locale]
+    (facet: ChipFacet, text: string) => findTerms(facet, text, locale, listId),
+    [locale, listId]
   );
   return (
     <SearchBox
@@ -65,6 +76,7 @@ export function ConnectedSearchBox({help}: {help?: ReactNode}) {
       suggest={suggestHere}
       findTerms={findHere}
       help={help}
+      label={label}
     />
   );
 }
@@ -185,9 +197,12 @@ export function ConnectedDateBlock({
 export function ConnectedResultsOverview({
   hasSearch,
   scale,
+  listId,
 }: {
   hasSearch: boolean;
   scale: Stretch[];
+  // On a list's page the card counts the list (spec of 2026-12-16).
+  listId?: number;
 }) {
   const [chips, onChipsChange] = useChips();
   const locale = useLocale();
@@ -199,10 +214,7 @@ export function ConnectedResultsOverview({
   useEffect(() => {
     if (scale.length === 0) return;
     const controller = new AbortController();
-    fetch(
-      `/${locale}/objects/overview${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-      {signal: controller.signal}
-    )
+    fetch(overviewUrl(locale, q, listId), {signal: controller.signal})
       .then(r => (r.ok ? r.json() : {available: false}))
       .then(body =>
         setData(body.available ? (body as PlaceTimeData) : undefined)
@@ -211,7 +223,7 @@ export function ConnectedResultsOverview({
         // Aborted for a newer search, or failed: the band stays without it.
       });
     return () => controller.abort();
-  }, [q, locale, scale.length]);
+  }, [q, locale, scale.length, listId]);
 
   const cards = data
     ? [

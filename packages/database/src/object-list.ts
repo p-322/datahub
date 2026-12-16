@@ -330,3 +330,58 @@ export async function pageOfList({
 
   return {total: counted?.count ?? 0, items};
 }
+
+// A list as a sub-collection (spec of 2026-12-16).
+
+// Every object of a list, as its IRI: the search on the list's page keeps to
+// these.
+export async function irisOfList(objectListId: number): Promise<string[]> {
+  const rows = await db
+    .select({objectIri: objectItems.objectIri})
+    .from(objectItems)
+    .where(eq(objectItems.objectListId, objectListId));
+  return rows.map(row => row.objectIri);
+}
+
+// "Remove from list" with no search: the list stays, empty. Gives how many
+// objects went.
+export async function deleteAllObjects(objectListId: number): Promise<number> {
+  const gone = await db
+    .delete(objectItems)
+    .where(eq(objectItems.objectListId, objectListId))
+    .returning({id: objectItems.id});
+  return gone.length;
+}
+
+// "Remove from list" with a search, and the x on a tile: the objects by their
+// IRIs, found by their hashes, in statements of 1,000, in one transaction.
+// Gives how many went.
+export async function deleteObjectsByIri({
+  objectListId,
+  objectIris,
+}: {
+  objectListId: number;
+  objectIris: string[];
+}): Promise<number> {
+  if (objectIris.length === 0) return 0;
+  const hashes = objectIris.map(iriToHash);
+  return db.transaction(async tx => {
+    let removed = 0;
+    for (let start = 0; start < hashes.length; start += batchSize) {
+      const gone = await tx
+        .delete(objectItems)
+        .where(
+          and(
+            eq(objectItems.objectListId, objectListId),
+            inArray(
+              objectItems.objectId,
+              hashes.slice(start, start + batchSize)
+            )
+          )
+        )
+        .returning({id: objectItems.id});
+      removed += gone.length;
+    }
+    return removed;
+  });
+}

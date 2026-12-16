@@ -50,6 +50,8 @@ import {SearchHelp} from '@/components/search/search-help';
 import {DownloadMenu} from '@/components/search/download-menu';
 import {AddToListMenu} from '@/components/search/add-to-list-menu';
 import {HistoryLink} from '@/components/history/history-link';
+import {RemoveFromList} from '@/components/lists/remove-from-list';
+import {ProtectList} from '@/lib/lists/protect-list';
 import {settings} from '@p-322/content';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
@@ -159,12 +161,21 @@ const labellers: Partial<
 interface FacetMenuProps {
   filters: HeritageObjectSearchResult['filters'];
   selected: Record<string, unknown>;
+  // On a list's page (spec of 2026-12-16).
+  listId?: number;
+  searchLabel?: string;
   // In place of the four date facets, after the places (spec of
   // 2026-12-12, "Search by date").
   dateBlock?: ReactNode;
 }
 
-async function FacetMenu({filters, selected, dateBlock}: FacetMenuProps) {
+async function FacetMenu({
+  filters,
+  selected,
+  dateBlock,
+  listId,
+  searchLabel,
+}: FacetMenuProps) {
   const t = await getTranslations('Filters');
 
   // The facets show what the chips hold (decided by the owner on
@@ -172,7 +183,11 @@ async function FacetMenu({filters, selected, dateBlock}: FacetMenuProps) {
   return (
     <ChipFacetTicks>
       <div className="w-full flex flex-col gap-6">
-        <ConnectedSearchBox help={<SearchHelp />} />
+        <ConnectedSearchBox
+          help={<SearchHelp />}
+          listId={listId}
+          label={searchLabel}
+        />
         {facets.map(({name, Component, onlyWith, props}, index) => {
           if (onlyWith !== undefined && !hasSelection(selected[onlyWith])) {
             return null;
@@ -216,8 +231,19 @@ function hasSelection(value: unknown) {
   return Array.isArray(value) && value.length > 0;
 }
 
+// A list as a sub-collection (spec of 2026-12-16): the results page limited
+// to the list's objects, on the list's own address, with "Remove from list"
+// where the search page has "Add to list".
+export interface ListScope {
+  id: number;
+  name: string;
+  community: {id: string; slug: string};
+  objectIds: string[];
+}
+
 interface Props {
   searchParams?: {[filter: string]: string};
+  list?: ListScope;
 }
 
 // The whole collection's counts by century, for the scale of the date
@@ -228,7 +254,7 @@ const collectionDating = unstable_cache(
   {revalidate: 86400}
 );
 
-export default async function SearchResults({searchParams = {}}: Props) {
+export default async function SearchResults({searchParams = {}, list}: Props) {
   const locale = (await getLocale()) as LocaleEnum;
 
   const searchOptions = fromSearchParamsToSearchOptions({
@@ -266,6 +292,7 @@ export default async function SearchResults({searchParams = {}}: Props) {
       ...searchOptions,
       chips,
       locale,
+      ...(list ? {objectIds: list.objectIds} : {}),
     });
   } catch (err) {
     hasError = true;
@@ -273,10 +300,24 @@ export default async function SearchResults({searchParams = {}}: Props) {
   }
 
   const t = await getTranslations('ObjectSearchResults');
+  const tList = await getTranslations('ObjectList');
 
   // The date block: the scale from the whole collection's counts, kept for a
-  // day; the bars from this search without its date chip.
-  const collection = await collectionDating().catch(() => undefined);
+  // day, or on a list's page the list's own; the bars from this search
+  // without its date chip.
+  const collection = await (list
+    ? heritageObjects.collectionDating({objectIds: list.objectIds})
+    : collectionDating()
+  ).catch(() => undefined);
+  // What the whole list holds, for "6,140 of 8,912 objects": the index's
+  // count, so objects it no longer has are not counted (owner, 2026-12-16).
+  const listTotal =
+    list && chips.length > 0
+      ? await heritageObjects
+          .search({locale, limit: 1, objectIds: list.objectIds})
+          .then(r => r.totalCount)
+          .catch(() => undefined)
+      : searchResult?.totalCount;
   const scale = buildDateScale(collection?.centuries ?? [], {
     endYear: new Date().getFullYear(),
   });
@@ -307,7 +348,9 @@ export default async function SearchResults({searchParams = {}}: Props) {
               query: '',
               sortBy,
               selectedFilters,
-              baseUrl: '/objects',
+              baseUrl: list
+                ? `/communities/${list.community.slug}/${list.id}`
+                : '/objects',
               defaultSortBy: defaultSortByUserOption,
               view: searchParams.view as ListView,
               imageFetchMode: searchParams.imageFetchMode as ImageFetchMode,
@@ -325,6 +368,8 @@ export default async function SearchResults({searchParams = {}}: Props) {
               filters={searchResult.filters}
               selected={selectedFilters}
               dateBlock={dateBlock}
+              listId={list?.id}
+              searchLabel={list ? tList('searchInList') : undefined}
             />
           </aside>
 
@@ -345,6 +390,8 @@ export default async function SearchResults({searchParams = {}}: Props) {
                   filters={searchResult.filters}
                   selected={selectedFilters}
                   dateBlock={dateBlock}
+                  listId={list?.id}
+                  searchLabel={list ? tList('searchInList') : undefined}
                 />
               </SubMenuDialog>
             </SmallScreenSubMenu>
@@ -354,10 +401,28 @@ export default async function SearchResults({searchParams = {}}: Props) {
             <div className="flex flex-col gap-3.5 mt-2 mb-2">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="w-full sm:w-auto sm:mr-auto">
-                  <ResultsHeading
-                    total={searchResult.totalCount}
-                    hasSearch={chips.length > 0}
-                  />
+                  {list ? (
+                    <h2
+                      className="text-xl font-semibold text-ink-800"
+                      tabIndex={0}
+                    >
+                      {chips.length > 0 && listTotal !== undefined ? (
+                        <>
+                          {searchResult.totalCount.toLocaleString(locale)}
+                          <span className="ml-2 text-sm font-normal text-neutral-600">
+                            {tList('listCountOf', {total: listTotal})}
+                          </span>
+                        </>
+                      ) : (
+                        tList('listCount', {count: searchResult.totalCount})
+                      )}
+                    </h2>
+                  ) : (
+                    <ResultsHeading
+                      total={searchResult.totalCount}
+                      hasSearch={chips.length > 0}
+                    />
+                  )}
                 </div>
                 {/* The buttons: two by two on a phone, in a row above; History,
                     where a site has it, last. */}
@@ -367,12 +432,31 @@ export default async function SearchResults({searchParams = {}}: Props) {
                   <DownloadMenu
                     total={searchResult.totalCount}
                     query={downloadQuery(searchParams)}
+                    list={
+                      list
+                        ? {id: list.id, communitySlug: list.community.slug}
+                        : undefined
+                    }
                   />
-                  {/* Request 6 (decided by the owner on 2026-12-14). */}
-                  <AddToListMenu
-                    total={searchResult.totalCount}
-                    query={downloadQuery(searchParams)}
-                  />
+                  {list ? (
+                    // On a list's page, for its community's members (spec
+                    // of 2026-12-16).
+                    <ProtectList communityId={list.community.id} right="remove">
+                      <RemoveFromList
+                        objectListId={list.id}
+                        listName={list.name}
+                        total={searchResult.totalCount}
+                        listTotal={listTotal ?? searchResult.totalCount}
+                        query={downloadQuery(searchParams)}
+                      />
+                    </ProtectList>
+                  ) : (
+                    // Request 6 (decided by the owner on 2026-12-14).
+                    <AddToListMenu
+                      total={searchResult.totalCount}
+                      query={downloadQuery(searchParams)}
+                    />
+                  )}
                   {/* Request 14 (decided by the owner on 2026-12-16). */}
                   <HistoryLink enabled={settings.objectHistory} />
                 </div>
@@ -391,12 +475,18 @@ export default async function SearchResults({searchParams = {}}: Props) {
               <ConnectedResultsOverview
                 hasSearch={chips.length > 0}
                 scale={scale}
+                listId={list?.id}
               />
             </div>
-            <Notifications prefixFilters={['addToList']} />
+            <Notifications prefixFilters={['addToList', 'removeFromList']} />
             <HeritageObjectList
               heritageObjects={searchResult.heritageObjects}
               totalCount={searchResult.totalCount}
+              removable={
+                list
+                  ? {objectListId: list.id, communityId: list.community.id}
+                  : undefined
+              }
             />
             <Paginator />
           </main>

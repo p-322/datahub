@@ -34,16 +34,25 @@ const formats = [
 export function DownloadMenu({
   total,
   query,
+  list,
 }: {
   total: number;
   // The search, as in the address of the results page.
   query: string;
+  // On a list's page: the list, so the download keeps to it (spec of
+  // 2026-12-16).
+  list?: {id: number; communitySlug: string};
 }) {
   const t = useTranslations('Download');
   const locale = useLocale();
   const tooMany = total > downloadMax;
+  const inList = list
+    ? `list=${list.id}&community=${encodeURIComponent(list.communitySlug)}&`
+    : '';
   const href = (format: string) =>
-    `/${locale}/objects/download?${query ? `${query}&` : ''}format=${format}`;
+    `/${locale}/objects/download?${
+      query ? `${query}&` : ''
+    }${inList}format=${format}`;
 
   return (
     <ToolbarMenu

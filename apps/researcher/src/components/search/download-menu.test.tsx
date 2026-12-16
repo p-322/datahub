@@ -80,3 +80,24 @@ describe('the download menu', () => {
     );
   });
 });
+
+describe("the download menu on a list's page", () => {
+  it('asks for the list too, so the download keeps to it (spec of 2026-12-16)', async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <DownloadMenu
+          total={120}
+          query="q=abc"
+          list={{id: 7, communitySlug: 'rotterdam'}}
+        />
+      </NextIntlClientProvider>
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: /Download/}));
+    });
+    const [csv] = screen.getAllByRole('menuitem') as HTMLAnchorElement[];
+    expect(csv.getAttribute('href')).toBe(
+      '/en/objects/download?q=abc&list=7&community=rotterdam&format=csv'
+    );
+  });
+});

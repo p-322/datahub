@@ -1,5 +1,7 @@
 // The download of a search (spec agreed with the owner on 2026-12-11):
 // /<locale>/objects/download?<the search>&format=csv|xlsx|json gives a zip.
+// On a list's page also list=<id>&community=<slug>: the download keeps to the
+// list's objects, and its address is the list's page (spec of 2026-12-16).
 import {getTranslations} from 'next-intl/server';
 import {defaultLimit, fromSearchParamsToSearchOptions} from '@p-322/list-store';
 import {SortBy, SortByEnum, SortOrder, SortOrderEnum} from '@p-322/api';
@@ -8,6 +10,14 @@ import {chipsFromSearchParams, SearchParams} from '@/lib/search-chips';
 import {searchInWords} from '@/lib/chip-label';
 import {buildDownload, DownloadFormat, downloadFormats} from '@/lib/download';
 import {sortMapping} from '../sort-mapping';
+import {listIdOf} from '@/lib/lists/list-scope';
+
+// The database only where a list is asked for: the search page itself needs
+// none.
+async function irisOfList(listId: number) {
+  const {objectList} = await import('@p-322/database');
+  return objectList.irisOfList(listId);
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +47,7 @@ export async function GET(
 
   const searchParams: SearchParams = {};
   for (const key of new Set(url.searchParams.keys())) {
-    if (key === 'format') continue;
+    if (key === 'format' || key === 'list' || key === 'community') continue;
     const values = url.searchParams.getAll(key);
     searchParams[key] = values.length === 1 ? values[0] : values;
   }
@@ -62,6 +72,19 @@ export async function GET(
   const site = siteUrl(request);
   const search = new URLSearchParams(url.searchParams);
   search.delete('format');
+  const listId = listIdOf(url.searchParams);
+  const community = url.searchParams.get('community') ?? '';
+  search.delete('list');
+  search.delete('community');
+  const inList =
+    listId !== undefined ? {objectIds: await irisOfList(listId)} : {};
+  const query = search.toString();
+  const address =
+    listId !== undefined && /^[a-z0-9-]+$/.test(community)
+      ? `${site}/${locale}/communities/${community}/${listId}${
+          query ? `?${query}` : ''
+        }`
+      : `${site}/${locale}/objects?${query}`;
 
   const result = await buildDownload({
     format,
@@ -74,8 +97,9 @@ export async function GET(
         sortBy,
         sortOrder,
         max,
+        ...inList,
       }),
-    address: `${site}/${locale}/objects?${search}`,
+    address,
     siteUrl: site,
     now: new Date(),
     t: translate,
