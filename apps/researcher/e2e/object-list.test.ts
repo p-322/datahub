@@ -106,13 +106,33 @@ test.describe('Object list page logged in', () => {
 
     await gotoSignedIn(`/en/communities/${community.slug}/${listId}`);
 
-    await expect(page.getByTestId('delete-object-button')).toHaveCount(0);
-    await page.getByTestId('manage-items-button').click();
-    await expect(page.getByTestId('delete-object-button')).toHaveCount(3);
-    await page.getByTestId('delete-object-button').first().click();
+    // The x on each tile (a list as a sub-collection, 2026-12-16).
+    const remove = page.getByRole('button', {name: / from this list$/});
+    await expect(remove).toHaveCount(3);
+    await remove.first().click();
+
+    await expect(page.getByTestId('object-card')).toHaveCount(2);
+    await expect(remove).toHaveCount(2);
+  });
+
+  test('removes every object from the list, and the list stays', async ({
+    page,
+    gotoSignedIn,
+    account: {community, user},
+  }) => {
+    const listId = await createEmptyList(community.id, user.id);
+    await addObjectsToList({numberOfObject: 3, listId, userId: user.id});
+
+    await gotoSignedIn(`/en/communities/${community.slug}/${listId}`);
+    await page.getByRole('button', {name: 'Remove from list'}).click();
+    await expect(
+      page.getByRole('dialog', {name: 'Remove all 3 objects from this list?'})
+    ).toBeVisible();
+    await page.getByRole('button', {name: 'Remove all objects'}).click();
 
     await expect(page.getByTestId('notification')).toBeVisible();
-    await expect(page.getByTestId('delete-object-button')).toHaveCount(2);
+    await expect(page.getByTestId('object-card')).toHaveCount(0);
+    await expect(page.getByTestId('no-entity')).toHaveCount(0);
   });
 
   test('adds an object to the list', async ({

@@ -1,53 +1,10 @@
 'use client';
 
-import {XMarkIcon} from '@heroicons/react/24/outline';
-import {deleteObjectFromList, deleteList} from './actions';
-import {usePathname} from '@/navigation';
+import {deleteList} from './actions';
 import {useTranslations} from 'next-intl';
 import {Modal, ModalButton, ModalHeader} from '@p-322/ui/modal';
 import {useRouter} from '@/navigation';
 import {useNotifications} from '@p-322/ui';
-
-interface DeleteObjectButtonProps {
-  id: number;
-}
-
-export function DeleteObjectButton({id}: DeleteObjectButtonProps) {
-  const t = useTranslations('ObjectList');
-  const {addNotification} = useNotifications();
-
-  const pathName = usePathname();
-  async function deleteObjectFromListClick() {
-    try {
-      await deleteObjectFromList({id, revalidatePathName: pathName});
-      addNotification({
-        id: 'deleteObjectSuccess',
-        message: t('deleteObjectSuccess'),
-        type: 'success',
-      });
-    } catch (err) {
-      addNotification({
-        id: 'deleteObjectError',
-        message: t('deleteObjectError'),
-        type: 'error',
-      });
-      console.error(err);
-    }
-  }
-
-  return (
-    <button
-      data-testid="delete-object-button"
-      onClick={deleteObjectFromListClick}
-      className="p-1 sm:py-2 sm:px-3 rounded-full text-xs bg-neutral-200/50 hover:bg-neutral-300/50 text-neutral-800 transition flex items-center gap-1 whitespace-nowrap"
-    >
-      <XMarkIcon className="w-5 h-5 fill-neutral-500" />
-      {t.rich('deleteObjectButton', {
-        longText: text => <span className="hidden md:inline">{text}</span>,
-      })}
-    </button>
-  );
-}
 
 interface DeleteListButtonProps {
   id: number;

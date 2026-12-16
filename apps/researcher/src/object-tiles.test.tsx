@@ -12,8 +12,6 @@ import {
   HeritageObjectCard as SearchResultCard,
   HeritageObjectListItem as SearchResultListItem,
 } from '@/app/[locale]/objects/heritage-object-card';
-import CommunityListCard from '@/app/[locale]/communities/[slug]/[listId]/heritage-object-card';
-import ManageObjectCard from '@/app/[locale]/communities/[slug]/[listId]/manage-object-card';
 
 // Every place that shows an object as a tile shows the museum's inventory
 // number on it, when the object has one. Researchers in provenance research
@@ -21,7 +19,8 @@ import ManageObjectCard from '@/app/[locale]/communities/[slug]/[listId]/manage-
 // offer of 2026-11-10, item 3). The wording around the number is a text, so
 // an implementation can word it differently in its own texts.
 //
-// A tile added later belongs in the list below.
+// A tile added later belongs in the list below. A list's page shows the
+// search page's tiles (a list as a sub-collection, 2026-12-16).
 
 jest.mock('@/navigation', () => ({
   Link: ({href, children, ...rest}: {href: string; children: unknown}) => (
@@ -29,16 +28,6 @@ jest.mock('@/navigation', () => ({
       {children as never}
     </a>
   ),
-}));
-
-jest.mock('@/app/[locale]/communities/[slug]/[listId]/buttons', () => ({
-  DeleteObjectButton: () => null,
-}));
-
-let mockObjectForManageCard: HeritageObject | undefined;
-jest.mock('@/lib/heritage-objects-instance', () => ({
-  __esModule: true,
-  default: {getById: async () => mockObjectForManageCard},
 }));
 
 let mockMessages: typeof messages = messages;
@@ -71,17 +60,6 @@ const tiles: Array<{
         listSettingsLoaded
       />
     ),
-  },
-  {
-    name: "the tile in a community's list",
-    tile: object => <CommunityListCard heritageObject={object} />,
-  },
-  {
-    name: "the row where a community's list is managed",
-    tile: object => {
-      mockObjectForManageCard = object;
-      return ManageObjectCard({objectIri: object.id, object, id: 1});
-    },
   },
 ];
 
