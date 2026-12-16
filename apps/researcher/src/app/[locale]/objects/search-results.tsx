@@ -54,7 +54,6 @@ import {HistoryLink} from '@/components/history/history-link';
 import {RemoveFromList} from '@/components/lists/remove-from-list';
 import {SelectionBar} from '@/components/lists/selection-bar';
 import {ProtectList} from '@/lib/lists/protect-list';
-import {settings} from '@p-322/content';
 import {ChipFacet, chipFacets} from '@p-322/api';
 
 // Revalidate the page every n seconds
@@ -463,7 +462,7 @@ export default async function SearchResults({searchParams = {}, list}: Props) {
                     />
                   )}
                   {/* Request 14 (decided by the owner on 2026-12-16). */}
-                  <HistoryLink enabled={settings.objectHistory} />
+                  <HistoryLink />
                 </div>
               </div>
               <ConnectedChipRow

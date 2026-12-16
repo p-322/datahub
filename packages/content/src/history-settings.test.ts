@@ -1,9 +1,9 @@
 import {describe, expect, it} from '@jest/globals';
 import {settingsSchema} from './settings-schema';
 
-// Request 14 (decided by the owner on 2026-12-16): a history of the objects a
-// user visited, kept in the browser. A datahub feature, on for a site only
-// when its settings say so: Colonial Collections turns it on.
+// Request 14: a history of the objects a user visited, kept in the browser.
+// No site setting (owner, 2026-12-16): every site has it, and each visitor
+// switches it on for themselves.
 
 const minimal = {
   siteName: 'Example Collections',
@@ -18,17 +18,15 @@ const minimal = {
   },
 };
 
-describe('the setting for the history of visited objects', () => {
-  it('is off unless a site turns it on', () => {
-    expect(settingsSchema.parse(minimal).objectHistory).toBe(false);
-    expect(
-      settingsSchema.parse({...minimal, objectHistory: true}).objectHistory
-    ).toBe(true);
+describe('the history of visited objects', () => {
+  it('has no site setting', () => {
+    expect('objectHistory' in settingsSchema.parse(minimal)).toBe(false);
   });
 
-  it('takes nothing but yes or no', () => {
-    expect(() =>
-      settingsSchema.parse({...minimal, objectHistory: 'yes'})
-    ).toThrow();
+  it('is not turned off by an old settings file that still names it', () => {
+    expect(
+      'objectHistory' in
+        settingsSchema.parse({...minimal, objectHistory: false})
+    ).toBe(false);
   });
 });

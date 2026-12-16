@@ -293,23 +293,20 @@ export default async function Details({params}: Props) {
             )}
           </aside>
         </div>
-        {/* Request 14: the visit, kept in the browser while history is on. */}
-        {settings.objectHistory && (
-          <RecordVisit
-            storageKey={historyKey(settings.siteUrl)}
-            object={{
-              id: object.id,
-              ...(object.name ? {name: object.name} : {}),
-              ...(object.nameFallback
-                ? {nameFallback: object.nameFallback}
-                : {}),
-              ...(object.isPartOf?.publisher?.name
-                ? {publisher: object.isPartOf.publisher.name}
-                : {}),
-              ...(object.identifier ? {identifier: object.identifier} : {}),
-            }}
-          />
-        )}
+        {/* Request 14: the visit, kept in the browser while the visitor's
+            history is on; on every site (owner, 2026-12-16). */}
+        <RecordVisit
+          storageKey={historyKey(settings.siteUrl)}
+          object={{
+            id: object.id,
+            ...(object.name ? {name: object.name} : {}),
+            ...(object.nameFallback ? {nameFallback: object.nameFallback} : {}),
+            ...(object.isPartOf?.publisher?.name
+              ? {publisher: object.isPartOf.publisher.name}
+              : {}),
+            ...(object.identifier ? {identifier: object.identifier} : {}),
+          }}
+        />
         <Provenance objectId={id} />
         {organization && (
           <div className="w-full">
