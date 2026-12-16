@@ -6,8 +6,9 @@
 import {ChevronDownIcon, ChevronUpIcon} from '@heroicons/react/20/solid';
 import {ReactNode, useEffect, useId, useRef, useState} from 'react';
 
-export const toolbarButtonClass =
-  'inline-flex w-full sm:w-auto items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-neutral-300 bg-white text-sm font-medium text-ink-800 hover:bg-neutral-50 aria-expanded:border-ink-800 aria-expanded:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white';
+import {toolbarButtonClass} from './toolbar-classes';
+
+export {toolbarButtonClass};
 
 export const menuHeadingClass =
   'px-2.5 pt-1.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-600';

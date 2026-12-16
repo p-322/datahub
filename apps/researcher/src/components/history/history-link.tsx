@@ -3,7 +3,7 @@
 // with no menu, so no chevron. Only for sites that have the history.
 import {useLocale, useTranslations} from 'next-intl';
 import {ClockIcon} from '@heroicons/react/24/outline';
-import {toolbarButtonClass} from '@/components/results/toolbar-menu';
+import {toolbarButtonClass} from '@/components/results/toolbar-classes';
 
 export function HistoryLink({enabled}: {enabled: boolean}) {
   const t = useTranslations('History');
