@@ -3,7 +3,7 @@ import {insertObjectItemSchema, insertObjectListSchema} from './db/validation';
 import {sql} from 'drizzle-orm';
 import {db} from './db/connection';
 import {iriToHash} from './iri-to-hash';
-import {DBQueryConfig, and, asc, eq, inArray} from 'drizzle-orm';
+import {DBQueryConfig, and, eq, inArray} from 'drizzle-orm';
 import {ObjectList} from './db/types';
 
 interface Option {
@@ -302,33 +302,6 @@ export async function findItem(
     .where(eq(objectItems.id, id))
     .limit(1);
   return item;
-}
-
-// One page of a list's items, in the order they were added, and how many
-// the list holds.
-export async function pageOfList({
-  objectListId,
-  page,
-  size,
-}: {
-  objectListId: number;
-  page: number;
-  size: number;
-}): Promise<{total: number; items: {id: number; objectIri: string}[]}> {
-  const [counted] = await db
-    .select({count: sql<number>`count(*)::int`.mapWith(Number)})
-    .from(objectItems)
-    .where(eq(objectItems.objectListId, objectListId));
-
-  const items = await db
-    .select({id: objectItems.id, objectIri: objectItems.objectIri})
-    .from(objectItems)
-    .where(eq(objectItems.objectListId, objectListId))
-    .orderBy(asc(objectItems.id))
-    .limit(size)
-    .offset((Math.max(1, page) - 1) * size);
-
-  return {total: counted?.count ?? 0, items};
 }
 
 // A list as a sub-collection (spec of 2026-12-16).

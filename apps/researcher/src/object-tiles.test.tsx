@@ -95,7 +95,7 @@ describe.each(tiles)('$name', ({tile}) => {
     await renderTile(tile, withNumber);
 
     expect(screen.getByTestId('object-card-identifier').textContent).toBe(
-      'ID: TM-0-1'
+      'Inv.Nr.: TM-0-1'
     );
   });
 

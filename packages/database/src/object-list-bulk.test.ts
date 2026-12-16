@@ -2,7 +2,7 @@ import {describe, expect, it, jest, beforeEach} from '@jest/globals';
 import {iriToHash} from './iri-to-hash';
 
 // Adding a whole search to a list (request 6, decided by the owner on
-// 2026-12-14), and the list page in pages.
+// 2026-12-14).
 //
 // The database is drizzle's proxy driver: drizzle builds the real SQL and
 // hands every statement to the function below, which records it and answers
@@ -185,29 +185,5 @@ describe('a list and an item on their own', () => {
     const item = await objectList.findItem(11);
 
     expect(item).toEqual({id: 11, objectListId: 7});
-  });
-});
-
-describe('a page of a list', () => {
-  it('reads one page of items in the order they were added, and the total', async () => {
-    mockAnswers.push(
-      [[100]],
-      Array.from({length: 48}, (_, n) => [n + 49, iri(n + 48)])
-    );
-
-    const page = await objectList.pageOfList({
-      objectListId: 7,
-      page: 2,
-      size: 48,
-    });
-
-    expect(page.total).toBe(100);
-    expect(page.items).toHaveLength(48);
-    expect(page.items[0]).toEqual({id: 49, objectIri: iri(48)});
-    const select = mockStatements[1];
-    expect(select.sql).toMatch(/order by "object_item"."id"/);
-    expect(select.sql).toMatch(/limit \$\d/);
-    expect(select.sql).toMatch(/offset \$\d/);
-    expect(select.params).toEqual(expect.arrayContaining([7, 48]));
   });
 });
