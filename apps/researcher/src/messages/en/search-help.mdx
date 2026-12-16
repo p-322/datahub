@@ -47,7 +47,16 @@ Open the date chip to choose whether objects with a vague dating, such as "befor
 
 Type it in full, for example `TM-0-1`, and press Enter.
 
-Looking for a run of numbers? Put two dots between the first and the last: `TM-0-1..TM-0-10`.
+## Searching a range
+
+Put two dots between the start and the end. Both ends need a number, written in the same pattern:
+
+- `1850..1900`: made between 1850 and 1900
+- `TM-0-1..TM-0-10`: inventory numbers TM-0-1 to TM-0-10
+
+Write `TM-0-1..TM-0-10`, not `TM-0-1..10`: the end is compared as you type it, so a shortened end finds nothing.
+
+Typed one dot too many? `1850...1900` is read as `1850..1900`. Without a number on both sides, such as `TM-...`, what you typed is searched as text.
 
 ## Want more control?
 
