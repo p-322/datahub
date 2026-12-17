@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import {basename, join, resolve} from 'node:path';
+import {archiveModule, archiveModuleFile, customerArchivePage} from './archive';
 import {assetsModule} from './assets-module';
 import {checkContentFolder} from './check-folder';
 import type {Texts} from './merge-texts';
@@ -103,6 +104,12 @@ function main() {
   );
   // The points of the places of creation; empty for a site without a map.
   writeFileSync(join(currentFolder, placesFile), placesFileContent(folder));
+  // The customer's archive page, served for every /ark: address; null for a
+  // customer without one.
+  writeFileSync(
+    join(currentFolder, archiveModuleFile),
+    archiveModule(customerArchivePage(folder))
+  );
 
   console.log(`The datahub now builds "${settings.siteName}", from ${folder}.`);
 

@@ -2,6 +2,8 @@ import createIntlMiddleware from 'next-intl/middleware';
 import {clerkMiddleware} from '@clerk/nextjs/server';
 import {locales} from './navigation';
 import {LocaleEnum} from '@/definitions';
+import {NextResponse} from 'next/server';
+import {isArchivePath} from './lib/archive-path';
 
 export const config = {
   // Skip all internal paths
@@ -20,5 +22,10 @@ const handleI18nRouting = createIntlMiddleware({
 });
 
 export default clerkMiddleware((auth, request) => {
+  // An old ARK (/ark:/27023/…) gets no language: it is answered by the
+  // customer's archive page, the address in the browser unchanged.
+  if (isArchivePath(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL('/archive-page', request.url));
+  }
   return handleI18nRouting(request);
 });
