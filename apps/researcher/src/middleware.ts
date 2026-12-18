@@ -4,6 +4,7 @@ import {locales} from './navigation';
 import {LocaleEnum} from '@/definitions';
 import {NextResponse} from 'next/server';
 import {isArchivePath} from './lib/archive-path';
+import {settings} from '@p-322/content';
 
 export const config = {
   // Skip all internal paths
@@ -24,7 +25,15 @@ const handleI18nRouting = createIntlMiddleware({
 export default clerkMiddleware((auth, request) => {
   // An old ARK (/ark:/27023/…) gets no language: it is answered by the
   // customer's archive page, the address in the browser unchanged.
-  if (isArchivePath(request.nextUrl.pathname)) {
+  // A host the settings name in archiveHosts (data.colonialcollections.nl)
+  // shows nothing but the archive page, whatever the address.
+  const host = (request.headers.get('host') ?? request.nextUrl.hostname)
+    .split(':')[0]
+    .toLowerCase();
+  if (
+    isArchivePath(request.nextUrl.pathname) ||
+    (settings.archiveHosts ?? []).includes(host)
+  ) {
     return NextResponse.rewrite(new URL('/archive-page', request.url));
   }
   return handleI18nRouting(request);

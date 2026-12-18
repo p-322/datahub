@@ -71,6 +71,17 @@ export const settingsSchema = z.object({
   // Whether the customer means to word every interface text itself. If so,
   // `npm run content` names the texts it has not worded.
   completeTexts: z.boolean().default(false),
+  // Hosts that show nothing but the customer's archive page (archive/index.html):
+  // every address on them goes there. Host names only, in lower case.
+  archiveHosts: z
+    .array(
+      z
+        .string()
+        .regex(
+          /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/
+        )
+    )
+    .default([]),
   objectPage: z
     .object({
       // The "attribution incomplete" notice every object page ends its

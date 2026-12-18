@@ -21,6 +21,7 @@
   ],
   "pages": ["about"],
   "completeTexts": false,
+  "archiveHosts": [],
   "objectPage": {
     "defaultNotice": true
   },
