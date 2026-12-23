@@ -5,21 +5,34 @@
 
 const rad = Math.PI / 180;
 
+// Which places lie directly below which. Made once per answer: looking for
+// them in the whole list again at every place took seconds for the whole
+// collection, and held up every other visitor meanwhile (2026-12-23).
+export function placesBelow(paths: Iterable<string>): Map<string, string[]> {
+  const below = new Map<string, string[]>();
+  for (const path of paths) {
+    const end = path.lastIndexOf('|');
+    if (end === -1) continue;
+    const parent = path.slice(0, end);
+    const siblings = below.get(parent);
+    if (siblings) siblings.push(path);
+    else below.set(parent, [path]);
+  }
+  return below;
+}
+
 export function weightedPoint(
   path: string,
   counts: Map<string, number>,
-  points: Record<string, [number, number]>
+  points: Record<string, [number, number]>,
+  below: Map<string, string[]>
 ): [number, number] | undefined {
-  const depth = path.split('|').length;
-  const children = [...counts.keys()].filter(
-    p => p.startsWith(`${path}|`) && p.split('|').length === depth + 1
-  );
   let x = 0;
   let y = 0;
   let z = 0;
   let weight = 0;
-  for (const child of children) {
-    const point = weightedPoint(child, counts, points);
+  for (const child of below.get(path) ?? []) {
+    const point = weightedPoint(child, counts, points, below);
     const w = counts.get(child) ?? 0;
     if (!point || w <= 0) continue;
     const [lat, lon] = point;

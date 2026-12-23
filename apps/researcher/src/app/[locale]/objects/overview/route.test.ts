@@ -364,3 +364,75 @@ describe('the overview request', () => {
     expect((await response.json()).period).toEqual({from: 1850, to: 1889});
   });
 });
+
+// The card without a search counts thousands of places. Going through all of
+// them again for every place held up the whole site for seconds (measured
+// 2026-12-23), so an answer goes through the list a fixed number of times,
+// whether it holds few places or many.
+describe('the work for one answer', () => {
+  // `regions` regions, each with three areas of three places.
+  const pathsOf = (regions: number) => {
+    const three = [0, 1, 2];
+    return Array.from({length: regions}, (_, r) => `Region ${r}`).flatMap(
+      region => [
+        p(region, 9),
+        ...three.flatMap(a => [
+          p(`${region}|Area ${a}`, 3),
+          ...three.map(x => p(`${region}|Area ${a}|Place ${x}`, 1)),
+        ]),
+      ]
+    );
+  };
+
+  // How often answering goes through the whole list: how often it looks at
+  // the last place of the list the index sent, plus how often it goes
+  // through a Map that holds every place.
+  async function timesThroughTheList(regions: number) {
+    const paths = pathsOf(regions);
+    mockPoints = Object.fromEntries(paths.map(x => [x.path, [10, 20]]));
+    let times = 0;
+    const last = paths[paths.length - 1];
+    const lastPath = last.path;
+    Object.defineProperty(last, 'path', {
+      get: () => {
+        times++;
+        return lastPath;
+      },
+    });
+    mockPlaces.mockResolvedValue({
+      total: regions * 9,
+      located: regions * 9,
+      paths,
+    });
+
+    const ways = ['keys', 'entries', 'forEach', Symbol.iterator] as const;
+    const map = Map.prototype as unknown as Record<
+      string | symbol,
+      (...a: unknown[]) => unknown
+    >;
+    const originals = ways.map(way => map[way]);
+    ways.forEach((way, i) => {
+      map[way] = function (this: Map<unknown, unknown>, ...a: unknown[]) {
+        if (this.size >= paths.length) times++;
+        return originals[i].apply(this, a);
+      };
+    });
+    try {
+      const response = await GET(request(''), {params: {locale: 'en'}});
+      expect((await response.json()).places).toHaveLength(regions);
+    } finally {
+      ways.forEach((way, i) => {
+        map[way] = originals[i];
+      });
+    }
+    return times;
+  }
+
+  it('goes through the places as often for many places as for few', async () => {
+    const few = await timesThroughTheList(2);
+    const many = await timesThroughTheList(40);
+
+    expect(few).toBeGreaterThan(0);
+    expect(many).toBe(few);
+  });
+});

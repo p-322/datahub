@@ -18,7 +18,7 @@ import {
   outsidePaths,
   placeFloor,
 } from '@/lib/overview/level';
-import {weightedPoint} from '@/lib/overview/centre';
+import {placesBelow, weightedPoint} from '@/lib/overview/centre';
 import {divisions} from '@/lib/overview/divisions';
 import {periodOf} from '@/lib/overview/steps';
 import {listIdOf} from '@/lib/lists/list-scope';
@@ -100,12 +100,13 @@ export async function GET(
   });
 
   const counts = new Map(paths.map(p => [p.path, p.count]));
+  const below = placesBelow(counts.keys());
   const drawn = places
     .map(p => ({
       path: p.path,
       name: p.path.split('|').pop()!,
-      point: weightedPoint(p.path, counts, placePoints),
-      hasChildren: childrenOf(p.path, paths).length > 0,
+      point: weightedPoint(p.path, counts, placePoints, below),
+      hasChildren: below.has(p.path),
       count: p.count,
     }))
     .filter(p => p.point !== undefined);
