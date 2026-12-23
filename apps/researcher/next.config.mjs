@@ -49,6 +49,17 @@ const nextConfig = {
     mdxRs: true,
     outputFileTracingRoot: path.join(here, '../../'),
   },
+  // A file that does not exist is "not found", and no page is started for it.
+  // Next.js looks for a file before it comes here, so an address with a dot
+  // that gets this far is no file. The datahub writes a dot inside an
+  // object's or a person's address as %252E, which is no dot here.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [{source: '/:path(.*\\..*)', destination: '/missing-file'}],
+      fallback: [],
+    };
+  },
   webpack: withCustomerBuildRules(
     path.join(here, '../../packages/content/current')
   ),

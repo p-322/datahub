@@ -14,6 +14,8 @@
 #      backend configured — any HTTP status is a pass, a refused connection or
 #      a crashed process is a fail. (Clerk middleware may answer 500 without
 #      keys; that is still "the server runs".)
+#   3. a file that does not exist is "not found" and writes nothing in the log
+#      (scripts/verify-missing-files.sh)
 #
 # Usage:  bash scripts/verify-image.sh [image-ref]        # default datahub:local
 set -euo pipefail
@@ -57,6 +59,11 @@ for _ in $(seq 1 30); do
 done
 [[ -n "${status}" && "${status}" != "000" ]] || { docker logs "${NAME}" 2>&1 | tail -30 >&2; fail "no HTTP answer within 30s"; }
 echo "ok — HTTP ${status}"
+
+# ---- 3. missing files ------------------------------------------------------------
+echo "missing files:"
+bash "$(dirname "$0")/verify-missing-files.sh" "http://127.0.0.1:${PORT}" docker logs "${NAME}" \
+  || fail "a missing file is not answered as one"
 
 echo
 echo "PASS  ${IMAGE}"
