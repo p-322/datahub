@@ -3,6 +3,7 @@ import {useTranslations} from 'next-intl';
 import {HeritageObject} from '@p-322/api';
 import {encodeRouteSegment} from '@/lib/clerk-route-segment-transformer';
 import ImageWithFallback from '@/components/image-with-fallback';
+import {museumImageUrl} from '@/lib/museum-image-url';
 import classNames from 'classnames';
 import {ImageFetchMode} from '@p-322/list-store';
 
@@ -20,7 +21,7 @@ export function HeritageObjectCard({
   const t = useTranslations('HeritageObjectCard');
   const imageUrl =
     heritageObject.images && heritageObject.images.length > 0
-      ? heritageObject.images[0].contentUrl
+      ? museumImageUrl(heritageObject.images[0].contentUrl)
       : undefined;
 
   return (
@@ -80,7 +81,7 @@ export function HeritageObjectListItem({
   const t = useTranslations('HeritageObjectCard');
   const imageUrl =
     heritageObject.images && heritageObject.images.length > 0
-      ? heritageObject.images[0].contentUrl
+      ? museumImageUrl(heritageObject.images[0].contentUrl)
       : undefined;
   return (
     <Link

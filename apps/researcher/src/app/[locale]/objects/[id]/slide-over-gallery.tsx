@@ -5,6 +5,7 @@ import OpenSeaDragon, {Viewer} from 'openseadragon';
 import {SlideOverDialog, SlideOverHeader, SlideOverContent} from '@p-322/ui';
 import Image from 'next/image';
 import {Tab} from '@headlessui/react';
+import {museumImageUrl} from '@/lib/museum-image-url';
 import classNames from 'classnames';
 import {
   MagnifyingGlassPlusIcon,
@@ -47,7 +48,7 @@ export default function SlideOverGallery({images, selected = 0}: Props) {
                         <span className="absolute inset-0 overflow-hidden">
                           <Image
                             fill
-                            src={image.src}
+                            src={museumImageUrl(image.src)}
                             alt={image.alt}
                             className="h-full w-full object-cover object-center"
                             sizes="13vw"
@@ -92,7 +93,9 @@ export default function SlideOverGallery({images, selected = 0}: Props) {
         </SlideOverHeader>
         <SlideOverContent>
           <div className="h-full w-full">
-            <OpenSeaDragonViewer imageUrl={images[selectedIndex].src} />
+            <OpenSeaDragonViewer
+              imageUrl={museumImageUrl(images[selectedIndex].src)}
+            />
           </div>
         </SlideOverContent>
       </Tab.Group>

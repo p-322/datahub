@@ -7,8 +7,8 @@ import {isArchivePath} from './lib/archive-path';
 import {settings} from '@p-322/content';
 
 export const config = {
-  // Skip all internal paths
-  matcher: ['/((?!.*\\..*|_next).*)', '/', '/(api|trpc)(.*)'],
+  // Skip all internal paths, and the museums' images: they have no language
+  matcher: ['/((?!.*\\..*|_next|museum-image).*)', '/', '/(api|trpc)(.*)'],
 };
 
 // This middleware intercepts requests to `/` and will redirect

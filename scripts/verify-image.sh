@@ -16,12 +16,15 @@
 #      keys; that is still "the server runs".)
 #   3. a file that does not exist is "not found" and writes nothing in the log
 #      (scripts/verify-missing-files.sh)
+#   4. a museum's image is shown from our own copies, or else from the museum
+#      (scripts/verify-museum-images.mjs)
 #
 # Usage:  bash scripts/verify-image.sh [image-ref]        # default datahub:local
 set -euo pipefail
 
 IMAGE="${1:-datahub:local}"
 NAME="datahub-verify-$$"
+STAND_IN_PORT="${STAND_IN_PORT:-39700}"
 
 if ! command -v docker >/dev/null 2>&1; then
   # Exit 2, not 0: "could not check" must never look like "checked, passed".
@@ -44,6 +47,9 @@ echo "ok"
 echo -n "server answers HTTP: "
 docker run -d --name "${NAME}" -p 127.0.0.1:0:3000 \
   -e NODE_ENV=production -e PORT=3000 -e HOSTNAME=0.0.0.0 \
+  --add-host host.docker.internal:host-gateway \
+  -e IMAGE_STORE_URL="http://host.docker.internal:${STAND_IN_PORT}/image-cache" \
+  -e IMAGE_HOSTS=host.docker.internal \
   "${IMAGE}" >/dev/null
 PORT="$(docker port "${NAME}" 3000/tcp | head -1 | sed 's/.*://')"
 
@@ -64,6 +70,12 @@ echo "ok — HTTP ${status}"
 echo "missing files:"
 bash "$(dirname "$0")/verify-missing-files.sh" "http://127.0.0.1:${PORT}" docker logs "${NAME}" \
   || fail "a missing file is not answered as one"
+
+# ---- 4. museum images ------------------------------------------------------------
+echo "museum images:"
+node "$(dirname "$0")/verify-museum-images.mjs" "http://127.0.0.1:${PORT}" \
+  host.docker.internal "${STAND_IN_PORT}" \
+  || fail "a museum's image does not reach the visitor as it should"
 
 echo
 echo "PASS  ${IMAGE}"

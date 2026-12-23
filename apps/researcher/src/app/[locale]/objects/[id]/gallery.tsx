@@ -1,6 +1,7 @@
 'use client';
 
 import {Tab} from '@headlessui/react';
+import {museumImageUrl} from '@/lib/museum-image-url';
 import classNames from 'classnames';
 import {SlideOver, SlideOverOpenButton} from '@p-322/ui';
 import dynamic from 'next/dynamic';
@@ -42,7 +43,7 @@ export default function Gallery({images, organizationName}: Props) {
                   <ImageWithFallback
                     width="0"
                     height="0"
-                    src={image.src}
+                    src={museumImageUrl(image.src)}
                     alt={image.alt}
                     className="max-h-[450px] w-auto"
                     sizes="(min-width: 768px) 40vw, 50vw"
@@ -97,7 +98,7 @@ export default function Gallery({images, organizationName}: Props) {
                   <ImageWithFallback
                     width="0"
                     height="0"
-                    src={image.src}
+                    src={museumImageUrl(image.src)}
                     alt={image.alt}
                     className={classNames(
                       selected

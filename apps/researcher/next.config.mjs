@@ -65,11 +65,14 @@ const nextConfig = {
   ),
   // https://vercel.com/docs/image-optimization
   images: {
-    remotePatterns: [{hostname: '**'}],
+    // The resizing takes images of this site, a museum's image among them
+    // (/museum-image), and the pictures of communities at Clerk, where people
+    // sign in. Without this limit anyone can have the datahub fetch and resize
+    // any image on the internet.
+    remotePatterns: [{protocol: 'https', hostname: 'img.clerk.com'}],
     // How long an image is kept, here and by the visitor's browser, before it is
-    // asked for again. An image whose own server names a longer period is kept
-    // for that period. Most museums name one; for those that do not, a museum may
-    // replace an image, so a week, not longer.
+    // asked for again: a museum may replace an image, so a week. The route for
+    // museum images says the same.
     // https://nextjs.org/docs/app/api-reference/components/image#minimumcachettl
     minimumCacheTTL: 604_800, // 7 days
     deviceSizes: [360, 640, 768, 1024, 1280, 1536],
