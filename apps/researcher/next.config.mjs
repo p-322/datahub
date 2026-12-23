@@ -66,8 +66,12 @@ const nextConfig = {
   // https://vercel.com/docs/image-optimization
   images: {
     remotePatterns: [{hostname: '**'}],
+    // How long an image is kept, here and by the visitor's browser, before it is
+    // asked for again. An image whose own server names a longer period is kept
+    // for that period. Most museums name one; for those that do not, a museum may
+    // replace an image, so a week, not longer.
     // https://nextjs.org/docs/app/api-reference/components/image#minimumcachettl
-    minimumCacheTTL: 31_536_000, // 1 year
+    minimumCacheTTL: 604_800, // 7 days
     deviceSizes: [360, 640, 768, 1024, 1280, 1536],
     imageSizes: [80, 90, 120, 160, 270, 360],
     formats: ['image/avif', 'image/webp'],
